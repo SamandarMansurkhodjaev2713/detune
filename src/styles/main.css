@@ -148,6 +148,11 @@ h2.two {
   --k: 1;
 }
 
+.two.tall-only,
+.tall-only {
+  display: none;
+}
+
 #stage {
   position: fixed;
   z-index: 0;
@@ -721,10 +726,10 @@ html:not(.js) .still,
 }
 .shape .sa {
   fill: var(--ink);
-  mix-blend-mode: multiply;
 }
 .shape .sb {
   fill: var(--red);
+  transform: translate(calc(var(--dx) * 2.4), calc(var(--dx) * -1.2));
 }
 .shape .sl {
   stroke: var(--paper);
@@ -781,7 +786,7 @@ html:not(.js) .still,
   position: absolute;
   left: var(--pad);
   bottom: calc(var(--desk) + 4vh);
-  width: 32vw;
+  width: 27vw;
   opacity: var(--show, 0);
 }
 .tr {
@@ -1263,6 +1268,15 @@ summary {
     --desk: 72px;
     --pad: 20px;
   }
+  .two.tall-only,
+  .tall-only {
+    display: inline-block;
+  }
+  .mark,
+  .btn {
+    white-space: nowrap;
+  }
+  .two.wide-only,
   .wide-only,
   .cell span {
     display: none;

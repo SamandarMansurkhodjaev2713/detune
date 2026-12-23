@@ -13,7 +13,7 @@ const r = await page.evaluate(async () => ({
   slope: await Sound.slope(),
 }));
 await browser.close();
-const target = -20;
+const target = -19;
 console.log(
   'name                          peak   loud     dc       click   rest   trim to',
   target,

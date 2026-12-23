@@ -22,13 +22,13 @@ export interface Note {
   fallS?: number;
 }
 
-/** A soft ceiling: straight up to 0.6, then it bends and never passes 0.97. */
+/** A soft ceiling: straight up to 0.5, then it bends and never passes 0.74. */
 const ceiling = (): Float32Array<ArrayBuffer> => {
   const c = new Float32Array(4097);
   for (let i = 0; i < c.length; i++) {
     const x = (i / (c.length - 1)) * 2 - 1;
     const a = Math.abs(x) * 3;
-    c[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.37 * Math.tanh((a - 0.6) / 0.37));
+    c[i] = Math.sign(x) * (a < 0.5 ? a : 0.5 + 0.24 * Math.tanh((a - 0.5) / 0.24));
   }
   return c;
 };
@@ -122,8 +122,11 @@ export class Engine {
     this.gainB.connect(this.tapB);
     sum.connect(this.push).connect(inScale).connect(shaper).connect(this.makeup);
     this.makeup.connect(this.f1).connect(this.f2).connect(vca);
-    this.env.connect(vca.gain);
-    this.env.connect(this.amount);
+    // two poles round off every corner of the envelope: a corner is what the ear takes for a click
+    const round = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 95, Q: -6 });
+    this.env.connect(round);
+    round.connect(vca.gain);
+    round.connect(this.amount);
     this.amount.connect(this.f1.detune);
     this.amount.connect(this.f2.detune);
     vca.connect(this.trim).connect(rumble).connect(this.master);
@@ -162,7 +165,7 @@ export class Engine {
 
   on(note: Note, t = this.ctx.currentTime): void {
     this.note = note;
-    this.tune(t, note.glide ? note.glide / 3 : 0.0008);
+    this.tune(t, note.glide ? note.glide / 3 : 0.003);
     if (note.fall && note.fallS) {
       const { a, b } = this.pitch();
       for (const [osc, hz] of [
@@ -176,7 +179,7 @@ export class Engine {
     }
     // aims past the top and turns round on reaching it, like a capacitor charging
     const from = this.value(t);
-    const tau = Math.max(0.0012, attackS(this.p.attack) / 1.6);
+    const tau = Math.max(0.002, attackS(this.p.attack) / 1.6);
     const reach = tau * Math.log((1.25 - from) / 0.25);
     this.bend(t, 1.25, tau);
     this.bend(t + reach, this.p.sustain, Math.max(0.004, decayS(this.p.decay) / 3));
@@ -230,7 +233,8 @@ export class Engine {
     to(this.gainB.gain, p.levelB ** 1.5 * 0.7);
     to(this.push.gain, push);
     // more drive is more colour, not more volume
-    to(this.makeup.gain, 0.42 / Math.tanh(push) ** 0.9);
+    // and a ringing filter is turned down by about half of what it adds
+    to(this.makeup.gain, (0.6 / Math.tanh(push) ** 0.9) * 10 ** (-0.5 * p.resonance));
     to(this.f1.frequency, cutoffHz(p.cutoff));
     to(this.f2.frequency, cutoffHz(p.cutoff));
     to(this.f1.Q, q1);

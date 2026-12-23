@@ -39,7 +39,6 @@ export interface Maps {
   print: Texture;
   aoPanel: Texture;
   aoBoard: Texture;
-  aoTray: Texture;
 }
 const WAVE_POINTS = 256;
 const BOARD_Y = 0.017;
@@ -206,11 +205,11 @@ export class Device {
         key: 'body',
         color: '#e6e5e0',
         roughness: 0.52,
-        uniforms: { uAo: tex(maps.aoTray) },
-        head: 'uniform sampler2D uAo;',
         rough: WORN,
-        shade: `float in1=step(abs(vL.x),.164)*step(abs(vL.z),.082);
-          ao=mix(mix(.5,1.,smoothstep(-.004,.014,vL.y)),${FROM_ABOVE(0.34, 0.176)},in1);`,
+        shade: `float in1=step(abs(vL.x),.1645)*step(abs(vL.z),.0825)*step(.003,vL.y);
+          float wall=min(.164-abs(vL.x),.082-abs(vL.z));
+          float inside=mix(.34,.8,smoothstep(0.,.05,wall))*mix(.6,1.,smoothstep(.004,.026,vL.y));
+          ao=mix(mix(.5,1.,smoothstep(-.004,.014,vL.y)),inside,in1);`,
       }),
       knob: surface({
         key: 'knob',
@@ -238,27 +237,26 @@ export class Device {
   /** Socket names printed on the back. They are drawn here because only the back view shows them. */
   private labels(): Mesh {
     const c = document.createElement('canvas');
-    c.width = 2048;
-    c.height = 72;
+    c.width = 4096;
+    c.height = 48;
     const g = c.getContext('2d');
     if (g) {
-      g.font = '700 34px Anybody, Arial, sans-serif';
+      g.font = '700 40px Anybody, Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillStyle = INK;
       const names = ['Audio', 'Phones', 'MIDI in', 'MIDI out', 'Clock', 'CV', 'Gate', 'USB-C'];
       names.forEach((n, i) => {
         const x = i === 7 ? -0.15 : 0.132 - i * 0.04;
-        g.fillText(n, (0.5 - x / 0.328) * 2048, 36);
+        g.fillText(n, (0.5 - x / 0.328) * 4096, 25);
       });
     }
     const map = new CanvasTexture(c);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 4;
     const m = new MeshStandardMaterial({ map, transparent: true, roughness: 0.6 });
-    const mesh = new Mesh(new PlaneGeometry(0.328, 0.01153), m);
-    mesh.position.set(0, 0.0215, -0.08812);
-    mesh.position.y = 0.0025;
+    const mesh = new Mesh(new PlaneGeometry(0.328, 0.00384), m);
+    mesh.position.set(0, 0.0022, -0.08812);
     mesh.rotation.y = Math.PI;
     this.junk.push(map, m, mesh.geometry);
     return mesh;

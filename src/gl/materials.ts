@@ -111,6 +111,6 @@ export function wood(u: WoodUniforms): MeshStandardMaterial {
 
 /** Occlusion baked from above and laid on by position. */
 export const FROM_ABOVE = (w: number, d: number): string =>
-  `texture2D(uAo,vec2(vL.x/${w.toFixed(4)}+.5,.5-vL.z/${d.toFixed(4)})).r`;
+  `texture2D(uAo,vec2(vL.x/${w.toFixed(4)}+.5,.5-vL.z/${d.toFixed(4)}),1.).r`;
 export const colour = (hex: string): Color => new Color(hex);
 export const tex = (t: Texture): IUniform<Texture> => ({ value: t });

@@ -37,6 +37,7 @@ export const en = {
   close: 'Close',
   nav: { home: 'Instrument', sound: 'Patches', specs: 'Specs', order: 'Pre-order' },
   preorder: 'Pre-order, €1,290',
+  preorderShort: 'Pre-order',
   desk: {
     label: 'Sound',
     hold: 'Hold to hear',

@@ -61,7 +61,7 @@ export class Drawings {
       };
       set(r.a, 4 + i * 19.7, tall(1, p.waveA, p.levelA));
       // the same number of cents is more hertz the higher the harmonic, so the gap widens to the right
-      set(r.b, 4 + i * 19.7 + (cents(p) / 50) * (1.4 + i * 0.36), tall(up, p.waveB, p.levelB));
+      set(r.b, 4 + i * 19.7 + (cents(p) / 50) * (5 + i * 0.9), tall(up, p.waveB, p.levelB));
     });
   }
 

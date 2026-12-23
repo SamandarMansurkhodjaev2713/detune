@@ -1,0 +1,227 @@
+import AxeBuilder from '@axe-core/playwright';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+
+const SIZES = [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 720],
+  [1200, 550],
+  [768, 1024],
+  [390, 844],
+  [360, 740],
+  [320, 640],
+] as const;
+
+/** Collects everything the console calls an error. */
+const listen = (page: Page): string[] => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+};
+const ready = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => document.documentElement.matches('.gl,.nogl'));
+  await page.waitForFunction(() => !document.documentElement.matches('.tuning'));
+};
+const noStorage = (context: BrowserContext): Promise<unknown> =>
+  context.addInitScript(() => {
+    for (const k of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, k, {
+        get() {
+          throw new DOMException('denied', 'SecurityError');
+        },
+      });
+  });
+const wide = (page: Page): boolean => (page.viewportSize()?.width ?? 0) > 800;
+
+test('the red knob retunes the page and sounds while it is held', async ({ page }) => {
+  const errors = listen(page);
+  await page.goto('./');
+  await ready(page);
+  const knob = page.locator('.panel [data-ctl=detune]');
+  await expect(knob).toHaveAttribute('aria-valuetext', '+7 cents');
+  if (wide(page)) {
+    const b = await knob.boundingBox();
+    if (!b) throw new Error('the knob is not on screen');
+    const x = b.x + b.width / 2;
+    await page.mouse.move(x - b.width * 0.3, b.y + b.height * 0.25);
+    await page.mouse.down();
+    await expect(page.locator('.hold')).toHaveAttribute('data-on', '');
+    await page.mouse.move(x, b.y + b.height * 0.12, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('.hold')).not.toHaveAttribute('data-on', '');
+    await expect(knob).not.toHaveAttribute('aria-valuetext', '+7 cents');
+  }
+  await knob.focus();
+  await page.keyboard.press('Home');
+  await expect(page.locator('.r-c')).toHaveText('0 cents');
+  await expect(page.locator('.r-b')).toHaveText('No beats');
+  expect(errors).toEqual([]);
+});
+
+test('keys, sequencer and piano keys play', async ({ page }) => {
+  await page.goto('./');
+  await ready(page);
+  const key = page.locator('.panel [data-step="1"]');
+  await key.focus();
+  await page.keyboard.press('Enter');
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  const run = page.locator('.desk .run');
+  await run.click();
+  await expect(run).toHaveText('Stop');
+  await run.click();
+  await expect(run).toHaveText('Run');
+  if (wide(page)) {
+    await page.keyboard.down('KeyD');
+    await expect(page.locator('.hold')).toHaveAttribute('data-on', '');
+    await page.keyboard.up('KeyD');
+    await expect(page.locator('.hold')).not.toHaveAttribute('data-on', '');
+  }
+});
+
+test('a patch turns the knobs', async ({ page }) => {
+  await page.goto('sound/');
+  await ready(page);
+  const patch = page.locator('[data-patch=engine]');
+  await patch.click();
+  await expect(patch).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.r-c')).toHaveText('+30 cents');
+  await patch.click();
+  await expect(patch).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the order: a mistake, a refusal, a success', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.bar .btn').click();
+  await expect(page).toHaveURL(/order\/$/);
+  const pay = page.locator('.big');
+  await pay.click();
+  await expect(page.locator('#mail-e')).toContainText('We need an email');
+  await expect(page.locator('#mail')).toBeFocused();
+  await page.keyboard.type('ada@example.com');
+  await page.locator('details').click();
+  await page.locator('.x-dec').check();
+  await pay.click();
+  await expect(page.locator('.pay-e')).toContainText('nothing was charged');
+  await page.locator('[name=side][value=ash]').check();
+  await page.locator('#qty').selectOption('2');
+  await expect(page.locator('[data-s=now]')).toHaveText('€400');
+  await pay.press('Enter');
+  await expect(page.locator('.done h2')).toHaveText('Two D-1s, ash sides');
+  await expect(page.locator('.done p').first()).toContainText('ada@example.com');
+});
+
+test('menu holds the focus and gives it back', async ({ page }) => {
+  await page.goto('specs/');
+  await ready(page);
+  const open = page.locator('.menu-open');
+  await open.click();
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(open).toBeFocused();
+});
+
+test('languages', async ({ browser, page }) => {
+  await page.goto('specs/');
+  await page.locator('.bar [hreflang=ru]').click();
+  await expect(page).toHaveURL(/ru\/specs\/$/);
+  await expect(page.locator('h1')).toHaveText('Характеристики');
+  const c = await browser.newContext({ locale: 'ru-RU' });
+  const first = await c.newPage();
+  const root = new URL('../../', page.url()).href;
+  await first.goto(root);
+  await expect(first).toHaveURL(/\/ru\/$/);
+  await first.goto(root);
+  await expect(first).not.toHaveURL(/\/ru\/$/);
+  await c.close();
+});
+
+test('an unknown address', async ({ page }) => {
+  const r = await page.goto('no/such/page');
+  expect(r?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Out of tune');
+  await page.locator('.hear').click();
+  await expect(page.locator('.hear')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('a.btn', { hasText: 'Back to A' }).click();
+  await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Detune');
+});
+
+test('without storage', async ({ context, page }) => {
+  await noStorage(context);
+  const errors = listen(page);
+  await page.goto('order/');
+  await ready(page);
+  await page.locator('#mail').fill('ada@example.com');
+  await page.locator('.big').click();
+  await expect(page.locator('.done h2')).toContainText('One D-1');
+  expect(errors).toEqual([]);
+});
+
+test('without WebGL the panel and the pictures stay', async ({ context, page }) => {
+  await context.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...a: unknown[]
+    ) {
+      return type.startsWith('webgl')
+        ? null
+        : (get.call(this, type as '2d', ...(a as [])) as never);
+    } as typeof get;
+  });
+  await page.goto('./');
+  await ready(page);
+  const knob = page.locator('.panel [data-ctl=cutoff]');
+  await knob.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(knob).toHaveAttribute('aria-valuenow', '58');
+  await page.locator('.still-apart').scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => page.locator('.still-apart').evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(600);
+});
+
+test('reduced motion keeps the order and the meaning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await ready(page);
+  await page.locator('section.apart').evaluate((e) => {
+    scrollTo({ top: (e as HTMLElement).offsetTop + 200, behavior: 'instant' });
+  });
+  await expect(page.locator('.apart h2')).toBeInViewport();
+  await expect(page.locator('.va path')).toHaveAttribute('d', /^M/);
+});
+
+test('without scripts the text and the way to the order are there', async ({
+  browser,
+  baseURL,
+}) => {
+  const c = await browser.newContext({ javaScriptEnabled: false });
+  const p = await c.newPage();
+  await p.goto(baseURL ?? '');
+  await expect(p.locator('.lead').first()).toBeVisible();
+  await expect(p.locator('.bar .btn')).toBeVisible();
+  await expect(p.locator('.still-apart')).toHaveCount(1);
+  await c.close();
+});
+
+for (const path of ['./', 'sound/', 'specs/', 'order/', 'ru/', 'ru/order/'])
+  test(`accessibility and width: ${path}`, async ({ page }, info) => {
+    const errors = listen(page);
+    await page.goto(path);
+    await ready(page);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ') ?? ''}`)).toEqual([]);
+    if (info.project.name !== 'phone')
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(120);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(over, `${width}×${height}`).toBeLessThanOrEqual(0);
+      }
+    expect(errors).toEqual([]);
+  });

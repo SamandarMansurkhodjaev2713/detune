@@ -26,6 +26,7 @@ export const ru: Copy = {
   close: 'Закрыть',
   nav: { home: 'Прибор', sound: 'Тембры', specs: 'Характеристики', order: 'Предзаказ' },
   preorder: 'Предзаказ, 1290 €',
+  preorderShort: 'Предзаказ',
   desk: {
     label: 'Звук',
     hold: 'Держать и слушать',

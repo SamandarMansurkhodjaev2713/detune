@@ -162,7 +162,6 @@ def ao(name, z, w, d, px, reach, hide=()):
 ao('ao-panel', TOP+.002, 3.4, 1.76, 1024, .22, [P['panel'], P['board'], P['tray'], P['cheek'], second])
 ao('ao-floor', -.049, 6, 4.4, 768, 1.1)
 ao('ao-board', .17+.0135, 3.2, 1.6, 1024, .16, [P['panel'], P['tray'], *tops])
-ao('ao-tray', .022, 3.4, 1.76, 512, .5, [P['panel'], P['board'], *tops])
 box((0, 0, -.06), (30, 30, .02), mat('floor', '#efefec', .6)); sky((.96, .98, 1), .55); area((-4.5, 3.2, 5.2), (0, 0, 0), 2.4, 520, '#fff6ea'); area((4.5, -2, 4.5), (0, 0, 0), 5, 150, '#eaf1ff'); cam((-2.2, -4.6, 3.4), (0, 0, .1), 50)
 bpy.ops.wm.save_as_mainfile(filepath=HERE + '/d1-real.blend', compress=True, relative_remap=True)
 print('BAKED')

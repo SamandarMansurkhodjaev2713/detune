@@ -92,9 +92,9 @@ export const WIDE: Record<ShotName, Shot> = {
     at: [0, 0.085, 0],
     az: -29,
     el: 21,
-    w: 0.62,
+    w: 0.7,
     h: 0.4,
-    sx: 0.17,
+    sx: 0.19,
     sy: 0.03,
     apart: 1,
     ink: 0,
@@ -111,7 +111,14 @@ export const WIDE: Record<ShotName, Shot> = {
     ink: 0.5,
     mode: 0,
   }),
-  zero: s({ at: [-0.02, 0, -0.135], el: 90, w: 0.36, h: 0.25, rect: [-FAR, -FAR, FAR, -0.115] }),
+  zero: s({
+    at: [-0.02, 0, -0.07],
+    el: 90,
+    w: 0.36,
+    h: 0.25,
+    sx: -0.13,
+    rect: [-FAR, -FAR, FAR, -0.115],
+  }),
   order: s({
     at: [0, 0.01, 0],
     az: -26,
@@ -141,10 +148,10 @@ export const TALL: Record<ShotName, Shot> = {
     at: [0, 0.01, 0],
     az: -90,
     el: 66,
-    w: 0.225,
-    h: 0.52,
-    sy: 0.05,
-    rect: [-FAR, -0.3, FAR, -0.135],
+    w: 0.24,
+    h: 0.585,
+    sy: 0.082,
+    rect: [-FAR, -0.3, FAR, -0.106],
     ink: 0.5,
     mode: 2,
   }),
@@ -198,8 +205,9 @@ export const TALL: Record<ShotName, Shot> = {
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 export function mix(a: Shot, b: Shot, k: number): Shot {
-  if (k <= 0) return a;
-  if (k >= 1) return b;
+  // always a copy: the director adds to the angles
+  if (k <= 0) return { ...a };
+  if (k >= 1) return { ...b };
   const list = <T extends number[]>(x: T, y: T): T => x.map((v, i) => lerp(v, y[i] ?? v, k)) as T;
   const o = { ...a, at: list(a.at, b.at), rect: list(a.rect, b.rect), mode: a.mode };
   for (const f of ['az', 'el', 'w', 'h', 'sx', 'sy', 'apart', 'ink'] as const)

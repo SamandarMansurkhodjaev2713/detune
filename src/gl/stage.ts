@@ -49,7 +49,7 @@ export class Stage {
   private readonly plates = new Plates();
   private paper: Paper | null = null;
   private env: Texture | null = null;
-  private readonly key = new DirectionalLight('#fff4e6', 1.75);
+  private readonly key = new DirectionalLight('#fffdfa', 1.7);
   private readonly maps: Texture[] = [];
   private w = 1;
   private h = 1;
@@ -95,12 +95,11 @@ export class Stage {
       this.maps.push(t);
       return t;
     };
-    const [print, aoPanel, aoFloor, aoBoard, aoTray] = await Promise.all([
+    const [print, aoPanel, aoFloor, aoBoard] = await Promise.all([
       get(this.small ? 'print-s' : 'print'),
       get('ao-panel'),
       get('ao-floor'),
       get('ao-board'),
-      get('ao-tray'),
       // the socket names are drawn into a texture, which needs the face to be there
       document.fonts.load('700 34px Anybody').catch(() => []),
     ]);
@@ -111,7 +110,7 @@ export class Stage {
     this.scene.environment = this.env;
     this.scene.environmentIntensity = 0.62;
     this.paper = new Paper(aoFloor);
-    await this.device.load(`${base}models/d1.glb`, { print, aoPanel, aoBoard, aoTray });
+    await this.device.load(`${base}models/d1.glb`, { print, aoPanel, aoBoard });
     this.device.dress(side, true);
     this.scene.add(this.paper.mesh, this.device.root);
     // compile everything, the boards included, before the first visible frame
@@ -170,6 +169,8 @@ export class Stage {
     if (this.apart !== f.apart) {
       this.apart = f.apart;
       this.device.pose(f.apart);
+      // the sides carry their contact shadows away with them
+      this.paper.u.uShade.value = 1 - 0.8 * Math.min(1, f.apart * 3);
       moved = true;
     }
     if (moved) this.gl.shadowMap.needsUpdate = true;

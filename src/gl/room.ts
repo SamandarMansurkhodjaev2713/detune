@@ -20,7 +20,7 @@ export function room(gl: WebGLRenderer): Texture {
   const s = new Scene();
   const walls = new Mesh(
     new BoxGeometry(12, 7, 12),
-    new MeshBasicMaterial({ color: new Color(0.62, 0.63, 0.65), side: BackSide }),
+    new MeshBasicMaterial({ color: new Color(0.63, 0.63, 0.64), side: BackSide }),
   );
   walls.position.y = 2.5;
   s.add(walls);
@@ -35,8 +35,8 @@ export function room(gl: WebGLRenderer): Texture {
     m.lookAt(new Vector3(0, 0, 0));
     s.add(m);
   };
-  card([-3.4, 3.9, -2.7], 3, 2.6, [13, 12.5, 11.8]);
-  card([4.4, 3.4, 1.4], 2.6, 3.4, [1.9, 2.05, 2.3]);
+  card([-3.4, 3.9, -2.7], 3, 2.6, [12.6, 12.5, 12.3]);
+  card([4.4, 3.4, 1.4], 2.6, 3.4, [2, 2.05, 2.15]);
   card([-0.6, 3.6, 4.4], 5, 0.7, [3.4, 3.4, 3.4]);
   card([3.2, 0.6, -4.6], 5, 2.6, [0.05, 0.05, 0.055]);
   card([-5, 0.4, 2.2], 4, 2, [0.1, 0.1, 0.1]);

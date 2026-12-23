@@ -88,7 +88,7 @@ const save = (name, b64) => {
 };
 save('print.webp', await webp(`data:image/png;base64,${png}`, 4096, 2115, 1));
 save('print-s.webp', await webp(`data:image/png;base64,${png}`, 2048, 1058, 1));
-for (const n of ['panel', 'floor', 'board', 'tray']) {
+for (const n of ['panel', 'floor', 'board']) {
   const f = readFileSync(`.work/ao-${n}.pgm`);
   const m = /^P5 (\d+) (\d+) 255\n/.exec(f.subarray(0, 32).toString('latin1'));
   const [w, h] = [Number(m[1]), Number(m[2])];
