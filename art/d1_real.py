@@ -1,7 +1,7 @@
 """D-1 for real time. 1 unit = 100 mm here, metres in the file.
 Repeated parts are exported once and placed by the site from d1.json: one small knob, one step key,
 one side, and one oscillator board, because both voices use the same board.
-blender -b -P d1_real.py -- <out dir>      writes raw.glb and the baked occlusion maps"""
+blender -b -P d1_real.py -- <out dir> [shapes]      writes raw.glb and the baked occlusion maps"""
 import bpy, os, sys, json, math, random
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -28,15 +28,41 @@ def turned(profile, m, v, flutes=0, depth=0):
     def at(r, z, w, i):
         a = 2*math.pi*i/v; q = r - w*depth*(.5+.5*math.cos(flutes*a))**.6; return (q*math.cos(a), q*math.sin(a), z)
     return loft([[at(r, z, w, i) for i in range(v)] for r, z, w in profile], m)
+def ring(r, z, hexa=False, n=48, spin=0):
+    """One level of a turned part, or of a part with six flats (r is half the width across flats)."""
+    out = []
+    for i in range(n):
+        a = 2*math.pi*i/n; q = r/math.cos((a+math.pi/6) % (math.pi/3)-math.pi/6) if hexa else r
+        out.append((q*math.cos(a+spin), q*math.sin(a+spin), z))
+    return out
+def stand(o, loc, rot):
+    o.location = loc; o.rotation_euler = rot; return o
+def screw(loc, r=.036, rot=(0, 0, 0)):
+    """Button head with a real hexagon recess. No two are tightened to the same angle."""
+    k = r/.036; a = random.uniform(0, 1.04)
+    head = [ring(r, 0), ring(r, .006*k), ring(r*.95, .0105*k), ring(r*.8, .0135*k), ring(r*.62, .0145*k)] + [ring(.0165*k, z*k, True, spin=a) for z in (.0145, .0135, .006)]
+    return [stand(loft(head, M['steel'], False), loc, rot), stand(loft([ring(.0165*k, .0062*k, True, spin=a), ring(.0150*k, .002*k, True, spin=a)], M['hole']), loc, rot)]
+def jack(x, r, z):
+    """Washer, chamfered nut, threaded barrel and the bore, all facing the back."""
+    at = ((x, .88, z), (-math.pi/2, 0, 0)); a = random.uniform(0, 1.04); b = r*.70; c = r*.44
+    nut = [ring(r*1.13, 0), ring(r*1.13, .005), ring(r*1.10, .007), ring(r*.86, .007)] + [ring(r*.86, h, True, spin=a) for h in (.007, .027)] + [ring(r*.88, .032), ring(b, .033)]
+    thread = [ring(b*(1 if i % 2 else .965), .033+i*.0032) for i in range(7)]
+    return [stand(loft(nut, M['steel'], False), *at), stand(loft(thread + [ring(b*.93, .0555), ring(c*1.12, .0560), ring(c, .0535), ring(c, .046)], M['metal'], False), *at), stand(loft([ring(c, .0465), ring(c*.96, .004)], M['hole']), *at)]
+def din(x, z):
+    at = ((x, .88, z), (-math.pi/2, 0, 0))
+    o = [stand(loft([ring(.098, 0), ring(.098, .012), ring(.095, .016), ring(.084, .017), ring(.080, .014), ring(.079, .006)], M['metal'], False), *at), stand(loft([ring(.0795, .0065), ring(.010, .0066)], M['chip']), *at)]
+    for a in (-90, -45, 0, 45, 90): o.append(cyl((x+.045*math.sin(math.radians(a)), .8868, z-.045*math.cos(math.radians(a))), .0085, .0008, M['hole'], 0, rot=(math.pi/2, 0, 0), v=18))
+    o.append(box((x, .893, z+.0735), (.020, .012, .010), M['metal'], .002))
+    for k in (-1, 1): o += screw((x+k*.128, .88, z), .020, (-math.pi/2, 0, 0))
+    return o
 def small():
     r = .085
     p = [(r*1.05, .004, 0), (r*1.07, .008, 0), (r*1.07, .02, 0), (r*1.03, .027, 0), (r*.93, .03, 0), (r*.92, .036, 0), (r*.90, .045, 1), (r*.83, .135, 1), (r*.81, .150, .6), (r*.77, .163, 0), (r*.70, .169, 0), (r*.62, .170, 0), (r*.60, .1675, 0), (r*.58, .1672, 0)]
-    return [turned(p, M['knob'], 120, 20, .0065), box((0, .047, .1705), (.013, .040, .004), M['white'], .0015), box((0, .0705, .108), (.013, .006, .10), M['white'], .0015, rot=(math.radians(4), 0, 0))]
+    return [turned(p, M['knob'], 120, 20, .0065)]
 def dial():
     r = .33
     p = [(r*.965, .004, 0), (r, .010, 0), (r, .022, 0), (r*.985, .030, 1), (r*.955, .112, 1), (r*.945, .124, .7), (r*.925, .136, 0), (r*.89, .148, 0), (r*.845, .155, 0), (r*.80, .157, 0), (r*.76, .155, 0), (r*.60, .149, 0), (r*.36, .145, 0), (r*.12, .144, 0)]
-    a = box((0, .195, .151), (.017, .15, .012), M['white'], .002); a.rotation_euler.x = math.radians(2.2)
-    return [turned(p, M['red'], 432, 72, .010), a]
+    return [turned(p, M['red'], 432, 72, .010)]
 def key():
     def ring(h, z, c, n=56):
         out = []
@@ -53,7 +79,7 @@ def panel():
     for c in cs: c.select_set(True)
     bpy.context.view_layer.objects.active = cs[0]; bpy.ops.object.join(); cut(p, cs[0]); p.modifiers.move(1, 0); o = [p]
     for x in (-1.6, 1.6):
-        for y in (-.80, .80): o += [cyl((x, y, TOP+.006), .036, .014, M['steel'], .005, v=32), cyl((x, y, TOP+.0132), .017, .001, M['hole'], 0, v=6)]
+        for y in (-.80, .80): o += screw((x, y, TOP))
     return o
 def board():
     random.seed(7); o = [box((0, 0, 0), (3.16, 1.54, .022), M['pcb'], .003, seg=1)]; t = .011
@@ -92,17 +118,13 @@ def board():
     return o
 def tray():
     b = box((0, 0, T/2-.02), (3.40, 1.76, T-.04), M['body'], .03, seg=4); c = box((0, 0, T/2+.02), (3.28, 1.64, T-.04)); cut(b, c); b.modifiers.move(1, 0); o = [b]
-    def back(x, r, h, m, b=.003, v=40, y=.88, z=.13): o.append(cyl((x, y, z), r, h, M[m], b, rot=(math.pi/2, 0, 0), v=v))
     # seven sockets, left to right as you look at the back: two 6.35, two DIN, three 3.5
     for i, k in enumerate('JJDDjjj'):
         x = 1.32-i*.40
-        if k == 'D':
-            back(x, .092, .03, 'metal', .004, 48, .888); back(x, .078, .004, 'chip', 0, 48, .904)
-            for a in (-90, -45, 0, 45, 90): back(x+.045*math.sin(math.radians(a)), .0085, .003, 'hole', 0, 14, .9065, .13-.045*math.cos(math.radians(a)))
-            o.append(box((x, .9065, .192), (.022, .003, .018), M['hole']))
-        else:
-            r = .082 if k == 'J' else .056; back(x, r, .03, 'steel', .004, 6, .892); back(x, r*.72, .05, 'metal', .004, 40, .898); back(x, r*.46, .003, 'hole', 0, 32, .9235)
-    o.append(box((-1.5, .8795, .13), (.092, .006, .036), M['metal'], .0025)); o.append(box((-1.5, .8815, .13), (.080, .006, .024), M['hole'], .0025))
+        o += din(x, .15) if k == 'D' else jack(x, .082 if k == 'J' else .056, .15)
+    # USB-C: a rolled steel shell with a tongue in the middle of the opening
+    shell = box((-1.5, .882, .15), (.092, .012, .034), M['metal'], .0155, seg=5); mouth = box((-1.5, .892, .15), (.083, .02, .025), None, .0122, seg=5); cut(shell, mouth); shell.modifiers.move(1, 0); shell.modifiers.move(0, 1)
+    o += [shell, box((-1.5, .8835, .15), (.084, .003, .026), M['hole'], .0125, seg=5), box((-1.5, .8855, .15), (.064, .004, .007), M['chip'], .002)]
     for x in (-1.5, 1.5):
         for y in (-.69, .69): o.append(cyl((x, y, .08), .05, .12, M['body'], .004, v=28)); o.append(cyl((x, y, .1405), .022, .001, M['hole'], 0, v=16))
     o.append(box((.95, .1, .075), (.9, .62, .09), M['steel'], .012, seg=2)); o.append(box((.95, .1, .1215), (.62, .36, .003), M['film'], .001, seg=1))
@@ -115,8 +137,9 @@ def cheek():
     b = box((1.795, 0, T/2), (.17, 1.9, T+.12), M['wood'], .03, seg=4); o = [b]
     for y in (-.62, .62):
         c = cyl((1.88, y, T/2), .052, .05, None, rot=(0, math.pi/2, 0), v=32); cut(b, c); b.modifiers.move(len(b.modifiers)-1, 0)
-        o += [cyl((1.862, y, T/2), .046, .014, M['steel'], .004, rot=(0, math.pi/2, 0), v=32), cyl((1.8695, y, T/2), .021, .001, M['hole'], 0, rot=(0, math.pi/2, 0), v=6)]
+        o += screw((1.856, y, T/2), .046, (0, math.pi/2, 0))
     return o
+random.seed(11)
 def group(objs, name):
     dg = bpy.context.evaluated_depsgraph_get(); out = []
     for o in objs:
@@ -138,6 +161,8 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=OUT + '/raw.glb', use_selection=True, export_apply=False, export_texcoords=False)
 print('faces', {n: len(o.data.polygons) for n, o in P.items()}, os.path.getsize(OUT + '/raw.glb')//1024, 'kB')
 for o in P.values(): o.data.transform(Matrix.Scale(10, 4))
+# the shapes alone take seconds; occlusion only has to be baked again when large parts move
+if 'shapes' in sys.argv: sys.exit()
 
 # a whole instrument for the .blend and for the occlusion
 def at(src, x, y, z, turn=0):

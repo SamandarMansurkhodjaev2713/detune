@@ -21,6 +21,8 @@ const knobs: Record<Knob, string> = {
 export const en = {
   lang: 'en' as 'en' | 'ru',
   other: 'Русский',
+  /** Told to a screen reader when the page has changed its language. */
+  now: 'The page is in English',
   otherShort: 'RU',
   titles: {
     home: 'DETUNE. The D-1 desktop synthesiser',
@@ -43,7 +45,7 @@ export const en = {
     hold: 'Hold to hear',
     run: 'Run',
     stop: 'Stop',
-    cents: (n: number) => (n ? `+${n} ${n === 1 ? 'cent' : 'cents'}` : '0 cents'),
+    cents: (n: number) => (n ? `${n} ${n === 1 ? 'cent' : 'cents'}` : '0 cents'),
     beats: (b: string, hz: string) => `${b} beats a second at ${hz} Hz`,
     folded: (b: string, hz: string, by: number) =>
       `${b} beats a second at ${hz} Hz, drawn ${by} times slower`,
@@ -54,7 +56,6 @@ export const en = {
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
     body: 'The D-1 is a desktop analogue synthesiser with one big knob. Hold it down to hear it, turn it to pull the voices apart.',
-    tuning: 'Tuning',
   },
   play: {
     title: 'It works. Play it',
@@ -104,11 +105,11 @@ export const en = {
     body: 'Bring the red knob down to zero. The two prints land on each other and the page stops moving.',
     done: 'In tune. And a little dead.',
     to0: 'Set to 0',
-    to7: 'Back to +7',
+    to7: 'Back to 7',
     batch: 'Batch one is 500 units and ships in March.',
   },
   foot: {
-    spec: 'D-1 desktop synthesiser. 376 × 190 × 51 mm, 2.1 kg.',
+    spec: 'D-1 desktop synthesiser. 376 by 190 by 51 mm, 2.1 kg.',
     note: 'A demo product. The pictures are computer models, not photographs.',
   },
   sound: {
@@ -146,7 +147,7 @@ export const en = {
       ['Inputs', 'MIDI in on DIN and USB-C, clock, pitch CV, gate'],
       ['Outputs', 'Audio 6.35 mm mono, headphones 6.35 mm, MIDI out'],
       ['Power', 'USB-C, 5 V, 900 mA. Supply not in the box'],
-      ['Size', '376 × 190 × 51 mm with the sides, 340 mm between them'],
+      ['Size', '376 by 190 by 51 mm with the sides, 340 mm between them'],
       ['Weight', '2.1 kg'],
       ['Sides', 'Walnut, ash or black. Two screws each'],
       ['In the box', 'D-1, USB-C cable, printed manual, one spare knob'],
@@ -159,7 +160,7 @@ export const en = {
     demo: 'This is a demo. Nothing is charged and nothing is sent.',
     batch: 'Batch',
     one: 'Batch one',
-    oneNote: 'Ships in March. 37 of 500 left',
+    oneNote: 'Ships in March. 500 units',
     oneGone: 'Sold out',
     two: 'Batch two',
     twoNote: 'Ships in May. No deposit yet, we’ll email you first',

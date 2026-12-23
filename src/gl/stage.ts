@@ -7,8 +7,7 @@ import {
   PerspectiveCamera,
   RGFormat,
   Scene,
-  type Texture,
-  TextureLoader,
+  Texture,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -31,14 +30,18 @@ export interface Frame {
   /** Enlarged difference of the two pitches. */
   detune: number;
   beat: number;
-  /** The plates of the whole picture out of register, parts of the window. */
-  shift: [number, number];
+  /** Where the black and the red plate of the whole picture lie, parts of the window. */
+  black: [number, number];
+  red: [number, number];
+  roll: number;
   mono: number;
   cut: number;
   peak: number;
 }
 const FOV = 24;
 const RAD = Math.PI / 180;
+/** Lets the page answer between two heavy steps of loading. */
+const breath = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** One scene, one renderer, one camera for the whole site. */
 export class Stage {
@@ -51,13 +54,16 @@ export class Stage {
   private env: Texture | null = null;
   private readonly key = new DirectionalLight('#fffdfa', 1.7);
   private readonly maps: Texture[] = [];
-  private w = 1;
-  private h = 1;
+  private w = 0;
+  private h = 0;
   private readonly eye = new Vector3();
   private readonly up = new Vector3();
   private readonly aim = new Vector3();
   private apart = -1;
-  private sharp: number;
+  private readonly sharp: number;
+  /** The part of the canvas, by side, that the scene is drawn in before it is spread over all of it. */
+  private part = 1;
+  private fit = 1;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -73,8 +79,8 @@ export class Stage {
     this.scene.background = new Color('#f4f4f3');
     this.key.position.set(-0.62, 0.78, -0.5);
     this.key.castShadow = true;
-    this.key.shadow.mapSize.setScalar(small ? 1024 : 2048);
-    this.key.shadow.radius = 5;
+    this.key.shadow.mapSize.setScalar(1024);
+    this.key.shadow.radius = 2;
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.0006;
     Object.assign(this.key.shadow.camera, {
@@ -89,9 +95,19 @@ export class Stage {
   }
 
   async load(base: string, side: Side): Promise<void> {
-    const loader = new TextureLoader();
     const get = async (name: string): Promise<Texture> => {
-      const t = await loader.loadAsync(`${base}models/${name}.webp`);
+      const file = await fetch(`${base}models/${name}.webp`);
+      if (!file.ok) throw new Error(name);
+      // unpacked away from the main thread, or the largest one would hold a frame up
+      const t = new Texture(
+        await createImageBitmap(await file.blob(), {
+          imageOrientation: 'flipY',
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        }),
+      );
+      t.flipY = false;
+      t.needsUpdate = true;
       this.maps.push(t);
       return t;
     };
@@ -106,32 +122,56 @@ export class Stage {
     print.format = RGFormat;
     print.minFilter = LinearMipmapLinearFilter;
     print.anisotropy = Math.min(8, this.gl.capabilities.getMaxAnisotropy());
+    await breath();
     this.env = room(this.gl);
+    await breath();
     this.scene.environment = this.env;
     this.scene.environmentIntensity = 0.62;
     this.paper = new Paper(aoFloor);
     await this.device.load(`${base}models/d1.glb`, { print, aoPanel, aoBoard });
+    await breath();
     this.device.dress(side, true);
     this.scene.add(this.paper.mesh, this.device.root);
     // compile everything, the boards included, before the first visible frame
     this.device.pose(1);
     this.resize();
     await this.gl.compileAsync(this.scene, this.camera);
+    for (const t of this.maps) {
+      await breath();
+      this.gl.initTexture(t);
+    }
+    await breath();
+    // one complete frame nobody sees: shadows, buffers and the plates are ready before anything moves
+    this.gl.shadowMap.needsUpdate = true;
+    this.gl.render(this.scene, this.camera);
+    await breath();
+    this.plates.roll = 0;
+    this.plates.red.set(2, 0);
+    this.plates.draw(this.gl);
   }
 
+  /** The canvas changes size only together with the window: every other change would blank it for a frame. */
   resize(): void {
-    this.w = this.canvas.clientWidth || 1;
-    this.h = this.canvas.clientHeight || 1;
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    if (w === this.w && h === this.h) return;
+    this.w = w;
+    this.h = h;
     this.gl.setPixelRatio(this.sharp);
-    this.gl.setSize(this.w, this.h, false);
+    this.gl.setSize(w, h, false);
   }
 
-  /** Drops the resolution one step when frames cost too much. */
-  soften(): boolean {
-    if (this.sharp <= 1) return false;
-    this.sharp = Math.max(1, this.sharp - 0.25);
-    this.resize();
-    return true;
+  /** Asks for a coarser picture while something moves. */
+  soften(): void {
+    this.fit = Math.max(1 / this.sharp, this.fit - 0.15);
+  }
+
+  /** Goes to the density of motion or of rest gradually, so no frame jumps. True until it is there. */
+  settle(awake: boolean, dt: number): boolean {
+    const to = awake ? this.fit : 1;
+    const step = dt * (awake ? 0.3 : 1.5);
+    this.part += Math.min(step, Math.max(-step, to - this.part));
+    return this.part !== to;
   }
 
   /** Points the camera. Separate from drawing, so the controls can be placed in the same frame. */
@@ -182,8 +222,13 @@ export class Stage {
     u.uBeat.value = f.beat;
     u.uCut.value = f.cut;
     u.uPeak.value = f.peak;
+    this.gl.setViewport(0, 0, this.w * this.part, this.h * this.part);
     this.gl.render(this.scene, this.camera);
-    this.plates.shift.set(...f.shift);
+    this.gl.setViewport(0, 0, this.w, this.h);
+    this.plates.part = this.part;
+    this.plates.black.set(...f.black);
+    this.plates.red.set(...f.red);
+    this.plates.roll = f.roll;
     this.plates.mono = f.mono;
     this.plates.draw(this.gl);
   }

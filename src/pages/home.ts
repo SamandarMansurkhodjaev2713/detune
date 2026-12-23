@@ -13,7 +13,6 @@ export function home(c: Ctx): string {
 <section class="hero" data-shot="hero">
 <div class="grating" aria-hidden="true"></div>
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
-<div class="intro" aria-hidden="true"><i></i><i></i><p>${t.hero.tuning} <b>440.0</b> ${t.units.hz}</p></div>
 <div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div>
 </section>
 

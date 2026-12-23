@@ -23,6 +23,9 @@ export function zero(director: Director): void {
     }, 350);
   };
   d1.subscribe(show);
+  document.addEventListener('tongue', () => {
+    if (done?.textContent) done.textContent = t.zero.done;
+  });
   if (!was && done) done.textContent = t.zero.done;
   const go = (to: number): void => {
     const from = d1.panel.detune;

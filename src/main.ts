@@ -11,6 +11,7 @@ import { lost } from './ui/lost';
 import { menu } from './ui/menu';
 import { chosenSide, order } from './ui/order';
 import { patches } from './ui/patches';
+import { tongue } from './ui/tongue';
 import { word } from './ui/word';
 import { zero } from './ui/zero';
 import type { Stage } from './gl/stage';
@@ -33,24 +34,30 @@ order((side) => {
   stage?.device.dress(side);
   director.touch();
 });
-intro(director);
+tongue(director);
+const opening = intro(director);
 loop.add(() => {
   player.sync();
   return d1.running;
 });
 
 const canvas = $<HTMLCanvasElement>('#stage');
+// taken once: the address of the page changes together with its language
+const base = new URL(root.dataset.root || './', document.baseURI).href;
 /** The model comes after the first picture and the text; without WebGL the page has its own pictures. */
 async function model(): Promise<void> {
   if (!canvas || !document.createElement('canvas').getContext('webgl2'))
     throw new Error('no webgl');
   const { Stage } = await import('./gl/stage');
   const s = new Stage(canvas, tall.matches);
-  await s.load(new URL(root.dataset.root ?? '', document.baseURI).href, chosenSide());
+  await s.load(base, chosenSide());
   stage = s;
   director.stage = s;
   director.measure();
-  requestAnimationFrame(() => root.classList.add('gl'));
+  requestAnimationFrame(() => {
+    root.classList.add('gl');
+    opening.ready();
+  });
   canvas.addEventListener('webglcontextlost', () => {
     director.stage = null;
     root.classList.replace('gl', 'nogl');
@@ -60,6 +67,7 @@ const start = (): void => {
   model().catch(() => {
     root.classList.add('nogl');
     director.measure();
+    opening.ready();
   });
 };
 if (document.readyState === 'complete') setTimeout(start, 60);

@@ -15,6 +15,7 @@ import {
   RedFormat,
   SRGBColorSpace,
   type Texture,
+  Vector2,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -23,8 +24,14 @@ import { angle, FACE, SPOTS, STEP_SPOTS } from '../state/layout';
 import type { Knob } from '../state/params';
 import {
   colour,
+  DUST,
   FROM_ABOVE,
+  GRIP,
+  HANDLED,
   INK,
+  MOULD,
+  POINTER,
+  POWDER,
   RED,
   type Side,
   surface,
@@ -71,6 +78,8 @@ export class Device {
   private readonly boardShade = { value: 1 };
   private readonly signals: { map: DataTexture; on: { value: number } }[] = [];
   private readonly junk: (BufferGeometry | Material | Texture)[] = [];
+  /** Where the big knob stands, for the light on its cap. */
+  private readonly axis = new Vector2();
   private side: Side | null = null;
   private readonly woodTo = [new Color(), new Color()];
 
@@ -114,6 +123,7 @@ export class Device {
       const k = make(s.r > 0.02 ? 'dial' : 'knob');
       k.position.set(s.x, FACE, s.z);
       this.knobs.set(s.id, k);
+      if (s.id === 'detune') this.axis.set(s.x, s.z);
       this.tops.add(k);
     }
     STEP_SPOTS.forEach((s) => {
@@ -123,7 +133,8 @@ export class Device {
         roughness: 0.4,
         uniforms: { uGlow: glow },
         head: 'uniform float uGlow;',
-        rough: WORN,
+        rough: `${WORN}roughnessFactor-=.08*smoothstep(.006,.001,length(vL.xz));`,
+        bump: MOULD,
         shade: 'ao=mix(.3,1.,smoothstep(-.0005,.004,vL.y));',
         glow: 'totalEmissiveRadiance+=diffuseColor.rgb*uGlow*smoothstep(.0075,.001,length(vL.xz));',
       });
@@ -162,7 +173,7 @@ export class Device {
       });
       const pcb = surface({
         key: 'pcb',
-        color: red ? '#c92a12' : '#1c1d20',
+        color: red ? '#b3260f' : '#1c1f22',
         roughness: 0.4,
         uniforms: { uAo: tex(maps.aoBoard), uShade: this.boardShade },
         head: 'uniform sampler2D uAo;uniform float uShade;',
@@ -170,7 +181,15 @@ export class Device {
         shade: `ao=mix(1.,${FROM_ABOVE(0.32, 0.16)},${TOP_AO}*uShade);`,
       });
       this.junk.push(copper, pcb, map);
-      this.boards.push(make('board', { gold: copper, pcb }));
+      const board = make('board', { gold: copper, pcb });
+      const line = red
+        ? 'DETUNE D-1, voice B, rev 3. Same board as A, late on purpose'
+        : 'DETUNE D-1, voice A, rev 3';
+      const silk = this.words(0.29, 0.003, '#ece9e0', [[line, 0]]);
+      silk.rotation.x = -Math.PI / 2;
+      silk.position.set(0, 0.00116, 0.0737);
+      board.add(silk);
+      this.boards.push(board);
     }
     const tray = make('tray');
     tray.add(this.labels());
@@ -182,7 +201,7 @@ export class Device {
   private materials(maps: Maps): Record<string, Material> {
     const plain = (color: string, roughness: number, metalness = 0): MeshStandardMaterial =>
       new MeshStandardMaterial({ color, roughness, metalness });
-    const knobShade = 'ao=mix(.28,1.,smoothstep(0.,.0085,vL.y));';
+    const knobShade = 'ao=mix(.4,1.,smoothstep(0.,.0085,vL.y));';
     const kit: Record<string, Material> = {
       panel: surface({
         key: 'panel',
@@ -199,29 +218,61 @@ export class Device {
         tint: `vec2 i=texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).rg*${TOP_AO};
           diffuseColor.rgb=mix(mix(diffuseColor.rgb,uRedC,i.g),uInkC,i.r);`,
         rough: `${WORN}roughnessFactor+=.12*texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).r*${TOP_AO};`,
-        shade: `ao=mix(1.,${FROM_ABOVE(0.34, 0.176)},${TOP_AO}*uShade);`,
+        bump: POWDER,
+        shade: `float under=${FROM_ABOVE(0.34, 0.176)};ao=mix(1.,under*sqrt(under),${TOP_AO}*uShade);`,
       }),
       body: surface({
         key: 'body',
         color: '#e6e5e0',
         roughness: 0.52,
         rough: WORN,
+        bump: POWDER,
         shade: `float in1=step(abs(vL.x),.1645)*step(abs(vL.z),.0825)*step(.003,vL.y);
           float wall=min(.164-abs(vL.x),.082-abs(vL.z));
+          // the sides hang over the ends of the case and take light away there
+          float ends=mix(.52,1.,smoothstep(0.,.022,.1705-abs(vL.x)));
+          float lip=mix(.55,1.,smoothstep(0.,.0035,.0325-vL.y));
           float inside=mix(.34,.8,smoothstep(0.,.05,wall))*mix(.6,1.,smoothstep(.004,.026,vL.y));
-          ao=mix(mix(.5,1.,smoothstep(-.004,.014,vL.y)),inside,in1);`,
+          ao=mix(mix(.62,1.,smoothstep(-.004,.014,vL.y))*ends*lip,inside,in1);`,
       }),
       knob: surface({
         key: 'knob',
-        color: '#17171a',
-        roughness: 0.46,
-        rough: WORN,
+        color: '#2d2d30',
+        roughness: 0.52,
+        // skin and dust stay in the flutes, the crests are rubbed clean
+        tint: `${GRIP('.00765-.00066*clamp((vL.y-.0045)/.009,0.,1.)', '.00055')}${DUST}${POINTER(0.00066, 0.0024, 0.0095, 0.0052)}`,
+        rough: `${WORN}${HANDLED}`,
+        bump: MOULD,
         shade: knobShade,
       }),
-      red: surface({ key: 'knob', color: RED, roughness: 0.42, rough: WORN, shade: knobShade }),
-      white: plain('#f6f5f1', 0.45),
+      red: surface({
+        key: 'red',
+        // moulded colour is a little duller than fresh ink
+        color: '#dd3318',
+        roughness: 0.42,
+        // the cap is turned on a lathe: the light lies on the rings as two opposite fans that stay put while the knob turns
+        tint: `${GRIP('.0325-.001*clamp((vL.y-.003)/.0082,0.,1.)', '.0009')}
+          float cap=smoothstep(.9,1.,vUp.y);vec2 q=normalize((vW.xz-uAxis)+1e-6);
+          float fan=pow(abs(dot(q,normalize(vec2(-.62,-.5)))),6.)-.28;
+          float ring=n3(vec3(length(vL.xz)*5200.,1.,1.))-.5;
+          diffuseColor.rgb*=1.+cap*(fan*.2+ring*.07);
+          ${POINTER(0.00085, 0.012, 0.027, 0.013)}`,
+        uniforms: { uAxis: { value: this.axis } },
+        head: 'uniform vec2 uAxis;',
+        rough: `${WORN}${HANDLED}`,
+        bump: 'float px=max(length(fwidth(vL)),1e-6);return .000009*n3(vec3(length(p.xz)*3400.,1.,1.))*(1.-smoothstep(.00012,.0004,px))+.00001*n3(p*700.)*(1.-smoothstep(.0003,.001,px));',
+        shade: knobShade,
+      }),
       metal: plain('#cfcdc8', 0.28, 1),
-      steel: plain('#9a9ca0', 0.36, 1),
+      // nickel that has met a spanner: bright, with fine scratches
+      steel: surface({
+        key: 'steel',
+        color: '#bdbcb9',
+        metalness: 1,
+        roughness: 0.26,
+        tint: 'diffuseColor.rgb*=.74+.5*fbm(vL*vec3(420.,3800.,420.));',
+        rough: 'roughnessFactor+=(fbm(vL*900.)-.5)*.34;',
+      }),
       gold: plain('#e0a84a', 0.3, 1),
       chip: plain('#1b1b1e', 0.55),
       hole: plain('#050505', 0.95),
@@ -234,31 +285,41 @@ export class Device {
     return kit;
   }
 
-  /** Socket names printed on the back. They are drawn here because only the back view shows them. */
-  private labels(): Mesh {
+  /** A line of small print laid on a flat place. These words are too rare to live in the panel texture. */
+  private words(width: number, size: number, ink: string, say: [string, number][]): Mesh {
     const c = document.createElement('canvas');
     c.width = 4096;
-    c.height = 48;
+    c.height = 64;
     const g = c.getContext('2d');
+    const px = 4096 / width;
     if (g) {
-      g.font = '700 40px Anybody, Arial, sans-serif';
+      g.font = `700 ${Math.min(52, size * px)}px Anybody, Arial, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillStyle = INK;
-      const names = ['Audio', 'Phones', 'MIDI in', 'MIDI out', 'Clock', 'CV', 'Gate', 'USB-C'];
-      names.forEach((n, i) => {
-        const x = i === 7 ? -0.15 : 0.132 - i * 0.04;
-        g.fillText(n, (0.5 - x / 0.328) * 4096, 25);
-      });
+      g.fillStyle = ink;
+      for (const [text, x] of say) g.fillText(text, (x + width / 2) * px, 33);
     }
     const map = new CanvasTexture(c);
     map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    const m = new MeshStandardMaterial({ map, transparent: true, roughness: 0.6 });
-    const mesh = new Mesh(new PlaneGeometry(0.328, 0.00384), m);
-    mesh.position.set(0, 0.0022, -0.08812);
-    mesh.rotation.y = Math.PI;
+    map.anisotropy = 8;
+    const m = new MeshStandardMaterial({ map, transparent: true, roughness: 0.62 });
+    const mesh = new Mesh(new PlaneGeometry(width, 64 / px), m);
     this.junk.push(map, m, mesh.geometry);
+    return mesh;
+  }
+
+  /** Socket names, printed under the sockets. */
+  private labels(): Mesh {
+    const names = ['Audio', 'Phones', 'MIDI in', 'MIDI out', 'Clock', 'CV', 'Gate', 'USB-C'];
+    // seen from behind, left is right
+    const mesh = this.words(
+      0.328,
+      0.0034,
+      INK,
+      names.map((n, i) => [n, -(i === 7 ? -0.15 : 0.132 - i * 0.04)]),
+    );
+    mesh.position.set(0, 0.003, -0.08806);
+    mesh.rotation.y = Math.PI;
     return mesh;
   }
 

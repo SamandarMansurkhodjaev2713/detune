@@ -49,7 +49,7 @@ export type ShotName =
   | 'lost';
 
 export const WIDE: Record<ShotName, Shot> = {
-  hero: s({ at: [-0.02, 0, -0.123], el: 90, w: 0.36, h: 0.25, rect: [-FAR, -FAR, FAR, -0.163] }),
+  hero: s({ at: [-0.02, 0, -0.079], el: 90, w: 0.36, h: 0.27, rect: [-FAR, -FAR, FAR, -0.138] }),
   play: s({
     at: [0, 0.012, 0],
     az: -21,
@@ -112,12 +112,12 @@ export const WIDE: Record<ShotName, Shot> = {
     mode: 0,
   }),
   zero: s({
-    at: [-0.02, 0, -0.07],
+    at: [-0.02, 0, -0.042],
     el: 90,
     w: 0.36,
-    h: 0.25,
+    h: 0.27,
     sx: -0.13,
-    rect: [-FAR, -FAR, FAR, -0.115],
+    rect: [-FAR, -FAR, FAR, -0.099],
   }),
   order: s({
     at: [0, 0.01, 0],
@@ -143,7 +143,7 @@ export const WIDE: Record<ShotName, Shot> = {
 };
 /** On a phone the instrument stands on its side, so it is as tall as the screen. */
 export const TALL: Record<ShotName, Shot> = {
-  hero: s({ at: [-0.02, 0, -0.078], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.131] }),
+  hero: s({ at: [-0.02, 0, -0.05], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.117] }),
   play: s({
     at: [0, 0.01, 0],
     az: -90,
@@ -187,7 +187,7 @@ export const TALL: Record<ShotName, Shot> = {
     rect: [-FAR, 0.24, FAR, FAR],
     mode: 0,
   }),
-  zero: s({ at: [-0.02, 0, -0.085], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.112] }),
+  zero: s({ at: [-0.02, 0, -0.086], el: 90, w: 0.12, h: 0.26, rect: [-FAR, -FAR, FAR, -0.093] }),
   order: s({
     at: [0, 0.01, 0],
     az: -26,

@@ -104,7 +104,16 @@ export function order(dress: (side: Side) => void): void {
       calm.matches ? 300 : 1100,
     );
   });
+  let placed: Order | null = null;
   const finish = (o: Order): void => {
+    receipt(o);
+    placed = o;
+    form.hidden = true;
+    done.hidden = false;
+    done.focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const receipt = (o: Order): void => {
     const n = Number(o.qty);
     const to = mail?.value.trim() ?? '';
     const one = o.batch === '1';
@@ -115,11 +124,12 @@ export function order(dress: (side: Side) => void): void {
       p.textContent = one
         ? t.order.text1(t.money(DEPOSIT * n), t.money((UNIT + SHIP[o.to] - DEPOSIT) * n), to)
         : t.order.text2(to);
-    form.hidden = true;
-    done.hidden = false;
-    done.focus({ preventScroll: true });
-    scrollTo({ top: 0, behavior: 'instant' });
   };
+  document.addEventListener('tongue', () => {
+    bill();
+    if (mail?.hasAttribute('aria-invalid')) error(t.order.bad);
+    if (placed && !done.hidden) receipt(placed);
+  });
   const reopen = (): void => {
     done.hidden = true;
     form.hidden = false;

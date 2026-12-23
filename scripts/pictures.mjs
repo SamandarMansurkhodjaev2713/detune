@@ -1,0 +1,97 @@
+/* global document, innerHeight, scrollTo, Image */
+// Pictures the site makes of itself: stills for browsers without WebGL, the cover and the frame sheets.
+//   npm run build && npx vite preview --port 5202     in one terminal
+//   node scripts/pictures.mjs                         in another
+import { chromium } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const HOME = 'http://127.0.0.1:5202/';
+const browser = await chromium.launch({
+  channel: 'chromium',
+  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
+});
+const paper = await browser.newPage();
+
+const open = async (path, width, height) => {
+  const phone = width < 700;
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: phone ? 2 : 1,
+    isMobile: phone,
+    hasTouch: phone,
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+  await page.goto(HOME + path);
+  await page.waitForTimeout(4500);
+  return page;
+};
+const at = async (page, y) => {
+  await page.evaluate((v) => {
+    scrollTo({ top: v * innerHeight, behavior: 'instant' });
+  }, y);
+  await page.waitForTimeout(1100);
+  return page.screenshot({ type: 'png' });
+};
+/** One picture, or several side by side. */
+const save = async (file, shots, columns, width, type) => {
+  const url = await paper.evaluate(
+    async ({ list, columns, width, type }) => {
+      const all = await Promise.all(
+        list.map(async (d) => {
+          const i = new Image();
+          i.src = `data:image/png;base64,${d}`;
+          await i.decode();
+          return i;
+        }),
+      );
+      const first = all[0];
+      const h = Math.round((width * first.height) / first.width);
+      const gap = all.length > 1 ? 8 : 0;
+      const c = document.createElement('canvas');
+      c.width = columns * (width + gap) + gap;
+      c.height = Math.ceil(all.length / columns) * (h + gap) + gap;
+      const g = c.getContext('2d');
+      g.fillStyle = '#8a8a8a';
+      g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = 'high';
+      all.forEach((i, n) => {
+        const x = gap + (n % columns) * (width + gap);
+        g.drawImage(i, x, gap + Math.floor(n / columns) * (h + gap), width, h);
+      });
+      return c.toDataURL(`image/${type}`, 0.84);
+    },
+    { list: shots.map((s) => s.toString('base64')), columns, width, type },
+  );
+  const data = Buffer.from(url.split(',')[1], 'base64');
+  writeFileSync(file, data);
+  console.log(file, Math.round(data.length / 1024), 'KB');
+};
+
+mkdirSync('public/stills', { recursive: true });
+mkdirSync('docs/media', { recursive: true });
+
+const home = await open('', 1440, 900);
+const frames = [];
+for (const y of [0, 0.85, 1.6, 3.6, 5.6, 8, 11.3, 13.4, 15.2]) frames.push(await at(home, y));
+await save('docs/media/cover.jpg', [frames[0]], 1, 1440, 'jpeg');
+const bare = '.bar,.desk,main,.echo{visibility:hidden!important}';
+await home.addStyleTag({ content: bare });
+await save('public/stills/play.webp', [await at(home, 1.6)], 1, 1440, 'webp');
+await save('public/stills/apart.webp', [await at(home, 11.3)], 1, 1440, 'webp');
+await save('public/stills/back.webp', [await at(home, 13.4)], 1, 1440, 'webp');
+
+for (const path of ['sound/', 'order/', 'nowhere']) {
+  const page = await open(path, 1440, 900);
+  frames.push(await at(page, 0));
+  if (path !== 'order/') continue;
+  await page.addStyleTag({ content: bare });
+  await save('public/stills/order.webp', [await at(page, 0)], 1, 1440, 'webp');
+}
+await save('docs/media/desktop.jpg', frames, 3, 640, 'jpeg');
+
+const phone = await open('', 390, 844);
+const small = [];
+for (const y of [0, 1.6, 3.6, 5.6, 7.6, 11.2, 13.4, 15.2]) small.push(await at(phone, y));
+await save('docs/media/phone.jpg', small, 8, 300, 'jpeg');
+await browser.close();

@@ -1,0 +1,34 @@
+# Direction
+
+**The feeling.** Two voices that almost agree. The difference is small, and it is the whole instrument.
+
+**The law.** Everything is printed twice, once in black and once in red. The red knob sets how far apart the two prints are, from 0 to 50 cents. The same number drives the pitch of the second oscillator, the moiré on the paper, the gap in the lettering, the bars of the filter and the lag of the pointer. Nothing on the page moves for any other reason, except the camera, and the camera moves only when the visitor scrolls.
+
+**What a visitor does.** Turns the red knob, hears the beat, understands detune without reading about it, then orders. The sound row never leaves the screen and stays silent until it is pressed.
+
+**One place.** The D-1 stands on a sheet of paper that carries two gratings. The first screen looks straight down at it. Scrolling moves the paper one pixel per pixel, then the camera leaves the vertical and walks round the instrument. It is one scene with one model, never a set of separate pictures.
+
+## Screens
+
+| Screen             | Seen                                                                        | Done                     |
+| ------------------ | --------------------------------------------------------------------------- | ------------------------ |
+| Name               | The word from wall to wall, moiré behind it, the red knob rising from below | Hold the knob            |
+| Play               | The instrument from the player's side                                       | Every knob and key works |
+| Filter             | Rings on the paper; the heading loses its top as the filter shuts           | Cutoff, resonance        |
+| Envelope           | The note as one black shape                                                 | Four faders              |
+| Sixteen steps      | The row of keys, close                                                      | Press keys while it runs |
+| One circuit, twice | The case opens; a black board and the same board in red                     | Watch A, B and their sum |
+| Seven sockets      | The back                                                                    |                          |
+| Now tune it        | Straight down again                                                         | Bring the knob to zero   |
+
+At zero the prints meet, the red ink leaves the page for two seconds and the picture stands still.
+
+**On a phone** it is staged again. The instrument stands on its side, so it is as tall as the screen, and one thumb reaches all of it. Text and picture take turns: one thought per screen. The steps become a grid of large buttons. The menu parts up and down instead of left and right.
+
+## Decisions
+
+- **The detune on paper is about five times the detune in the ear.** At true scale seven cents would be a third of a pixel. The text next to it always gives the true figure, and when a beat is too fast to draw it says how many times slower the picture is.
+- **No depth of field.** A photographer would blur the far edge of an object this size, but the lines of the print have to stay sharp to the horizon or the moiré dies.
+- **The panel print is out of register on purpose.** So is every heading. Labels that have to be read at a small size are printed once.
+- **Real parts, not a clean render.** Powder-coated steel, spark-textured knobs with a slight shine where they are held, a turned cap on the big one, walnut with open pores and true end grain, hex nuts with washers, screws that all stop at a different angle. The red board carries a remark that only those who open the case will read.
+- **Two typefaces in one voice.** Anybody has a width axis, so one word can be squeezed and stretched. It has no Cyrillic; Roboto Flex shares the axis and takes over for Russian.

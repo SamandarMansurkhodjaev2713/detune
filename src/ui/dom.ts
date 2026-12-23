@@ -1,7 +1,11 @@
 import { en } from '../content/en';
 import { ru } from '../content/ru';
 
-export const t = document.documentElement.lang === 'ru' ? ru : en;
+/** The words of the language the page is in now. */
+export let t = document.documentElement.lang === 'ru' ? ru : en;
+export const speak = (lang: string): void => {
+  t = lang === 'ru' ? ru : en;
+};
 export const $ = <T extends Element = HTMLElement>(
   s: string,
   root: ParentNode = document,

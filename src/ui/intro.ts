@@ -1,35 +1,79 @@
 import type { Director } from '../motion/director';
 import { calm, loop } from '../motion/loop';
 import { firstTime } from '../state/store';
-import { $, t } from './dom';
 
-/** Two lines come together from 438 to 440 Hz. Any action skips it; one showing per tab. */
-export function intro(director: Director): void {
-  const box = $('.intro');
-  const number = $('.intro b');
-  if (!box || !number || calm.matches || scrollY > 10 || !firstTime('intro')) return;
+const LENGTH = 2.1;
+const FAST = 9;
+
+/**
+ * The first screen is printed in front of the visitor: a roller lays the black plate, then the red one
+ * slides over it, misses, and beats slower and slower until it is seven cents away. The last frame is the
+ * page itself. Any action plays the rest at once.
+ */
+export function intro(director: Director): { ready: () => void } {
   const root = document.documentElement;
-  root.classList.add('tuning');
-  director.arrive = 1;
-  let time = 0;
-  let over = false;
-  const end = (): void => {
-    over = true;
-    director.arrive = Math.min(director.arrive, 0.2);
+  const whole = root.classList.contains('tuning') && scrollY < 10;
+  const first = firstTime('intro');
+  if (calm.matches || !document.querySelector('.hero')) return { ready: () => undefined };
+  if (!whole || !first) {
     root.classList.remove('tuning');
+    settle(director);
+    return { ready: () => undefined };
+  }
+  let time = 0;
+  let rate = 1;
+  let started = false;
+  let over = false;
+  let beat = 0;
+  director.roll = 0;
+  director.red.x = -1.1;
+  const start = (): void => {
+    if (started) return;
+    started = true;
+    root.classList.add('inking');
+    director.stir();
+  };
+  const hurry = (): void => {
+    rate = FAST;
+    start();
   };
   for (const n of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
-    addEventListener(n, end, { once: true, passive: true });
+    addEventListener(n, hurry, { once: true, passive: true });
+  // a slow connection gets the lettering first; the model joins when it arrives
+  const late = setTimeout(start, 2600);
   loop.add((dt) => {
-    if (over) return false;
-    time += dt;
-    const k = Math.min(1, time / 1.25);
-    // the closer the pitch, the slower the beat, so the last cents take the longest
-    const left = (1 - k) ** 2;
-    box.style.setProperty('--off', (left * Math.cos(time * 9 * left + 0.2)).toFixed(3));
-    number.textContent = t.num(440 - 2 * left, 1);
-    director.arrive = Math.max(director.arrive, left);
-    if (k >= 1) end();
+    if (over || !started) return false;
+    time += dt * rate;
+    const r = Math.min(1, time / 0.62);
+    director.roll = 1 - (1 - r) ** 2.4;
+    const s = time - 0.42;
+    const swing = Math.exp(-Math.max(0, s - 0.2) / 0.42);
+    beat += dt * rate * 4.6 * Math.exp(-Math.max(0, s) / 0.62);
+    director.red.x =
+      s < 0 ? -1.1 : -1.1 * Math.exp(-s / 0.105) + 0.021 * swing * Math.sin(beat * 6.283);
+    director.rush = 40 * Math.exp(-Math.max(0, s) / 0.4);
+    root.classList.toggle('inked', s >= 0);
+    over = time >= LENGTH;
+    if (over) {
+      clearTimeout(late);
+      director.roll = 1;
+      director.red.x = director.rush = 0;
+      root.classList.remove('tuning', 'inking', 'inked');
+    }
+    director.stir();
     return !over;
+  });
+  return { ready: start };
+}
+
+/** Coming back in the same visit: the plates only nudge into place. */
+function settle(director: Director): void {
+  let left = 1;
+  loop.add((dt) => {
+    if (!left) return false;
+    left *= Math.exp(-dt / 0.09);
+    if (left < 0.01) left = 0;
+    director.red.x = 0.014 * left;
+    return left > 0;
   });
 }

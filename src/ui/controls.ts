@@ -32,7 +32,7 @@ export function controls(): void {
 
 let shown = '';
 function show(): void {
-  const key = JSON.stringify([d1.panel, d1.steps]);
+  const key = JSON.stringify([t.lang, d1.panel, d1.steps]);
   if (key === shown) return;
   shown = key;
   for (const el of $$('[data-ctl]')) {

@@ -1,6 +1,6 @@
 import { player } from '../audio/player';
 import { d1 } from '../state/instrument';
-import { cents, cutoffHz, filterGain, octave } from '../state/params';
+import { cents, cutoffHz, filterGain, octave, START } from '../state/params';
 import { $, print } from './dom';
 import { harmonic, HARMONICS, path, type Waves } from './waves';
 
@@ -15,6 +15,8 @@ export class Drawings {
   private readonly pin = $('.apart .pin');
   private readonly lines = ['.sum path', '.va path', '.vb path'].map((s) => $<SVGPathElement>(s));
   private readonly source = $('.src');
+  private lit = -1;
+  private seen = '';
 
   constructor() {
     for (let i = 0; this.bars && i < HARMONICS; i++) {
@@ -42,7 +44,10 @@ export class Drawings {
   private filter(): void {
     const p = d1.panel;
     if (!this.bars) return;
-    this.cut?.style.setProperty('--open', (0.34 + p.cutoff * 0.72).toFixed(3));
+    this.cut?.style.setProperty(
+      '--open',
+      (0.3 + 0.8 * Math.min(1, p.cutoff / START.cutoff)).toFixed(3),
+    );
     const hz = 220 * 2 ** octave(p.octaveA);
     const up = 2 ** (octave(p.octaveB) - octave(p.octaveA));
     this.rects.forEach((r, i) => {
@@ -91,7 +96,9 @@ export class Drawings {
   }
 
   signal(w: Waves, show: number): void {
-    this.pin?.style.setProperty('--show', show.toFixed(2));
+    const s = show.toFixed(2);
+    if (s !== this.seen) this.pin?.style.setProperty('--show', s);
+    this.seen = s;
     if (show <= 0) return;
     [w.out, w.a, w.b].forEach((x, i) => this.lines[i]?.setAttribute('d', path(x, 400, 100)));
     const text = (w.live ? this.source?.dataset.live : this.source?.dataset.model) ?? '';
@@ -99,6 +106,8 @@ export class Drawings {
   }
 
   keys(): void {
+    if (this.lit === d1.now) return;
+    this.lit = d1.now;
     for (const b of document.querySelectorAll<HTMLElement>('.grid button, .nogl .keys button'))
       b.toggleAttribute('data-now', Number(b.dataset.step) === d1.now);
   }

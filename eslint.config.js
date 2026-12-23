@@ -7,7 +7,9 @@ export default ts.config(
   ...ts.configs.strict,
   {
     files: ['scripts/**'],
-    languageOptions: { globals: { console: 'readonly', Sound: 'readonly', process: 'readonly' } },
+    languageOptions: {
+      globals: { console: 'readonly', Sound: 'readonly', process: 'readonly', Buffer: 'readonly' },
+    },
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
 );

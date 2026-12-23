@@ -7,6 +7,7 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   type WebGLRenderer,
 } from 'three';
 
@@ -16,7 +17,13 @@ import {
  * In register the sum is the picture itself, so the pass is skipped.
  */
 export class Plates {
-  readonly shift = new Vector2();
+  /** Where each plate lies, in parts of the window. */
+  readonly black = new Vector2();
+  readonly red = new Vector2();
+  /** How much of the sheet the roller has passed, 1 when all of it. */
+  roll = 1;
+  /** The scene fills this part of the canvas, by side, and is spread over all of it here. */
+  part = 1;
   /** 1 takes the red ink away. */
   mono = 0;
   private copy: FramebufferTexture | null = null;
@@ -29,15 +36,26 @@ export class Plates {
     toneMapped: false,
     uniforms: {
       t: { value: null },
-      s: { value: new Vector2() },
+      b: { value: this.black },
+      s: { value: this.red },
+      o: { value: 1 },
       m: { value: 0 },
-      w: { value: 0.96 },
+      w: { value: 0.969 },
+      q: { value: new Vector3(1, 0, 0) },
     },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: /* glsl */ `
-uniform sampler2D t;uniform vec2 s;uniform float m,w;varying vec2 v;
-vec3 at(vec2 p){vec2 i=step(0.,p)*step(p,vec2(1.));return mix(vec3(w),texture2D(t,p).rgb,i.x*i.y);}
-void main(){vec3 k=at(v+s),r=at(v-s);vec2 red=clamp(r.gb/max(r.r,.004),0.,1.15);
+uniform sampler2D t;uniform vec2 b,s;uniform float m,w,o;uniform vec3 q;varying vec2 v;
+vec3 at(vec2 p){vec2 i=step(0.,p)*step(p,vec2(1.));return mix(vec3(w),texture2D(t,min(p*q.x,q.x-q.yz)).rgb,i.x*i.y);}
+void main(){vec3 k=at(v-b),r=at(v-s);
+// the roller leaves a slightly uneven edge
+float e=o*1.03-.01+.004*sin(v.y*61.)+.003*sin(v.y*173.);k=mix(k,vec3(w),smoothstep(e-.012,e,v.x));
+// what is nearly black has no colour of its own to give to the red plate
+vec2 red=mix(vec2(1.),clamp(r.gb/max(r.r,.004),0.,1.),smoothstep(.02,.2,r.r));
+// red ink never prints bluer than itself: without this a cool grey leaves a violet edge
+red.y=min(red.y,red.x);
+// apart from the black plate the red one is one ink, so the brown of the wood turns red in it as well
+red.y=mix(red.y,max(0.,1.-1.16*(1.-red.x)),smoothstep(.003,.05,distance(b,s)));
 gl_FragColor=vec4(k.r*mix(vec3(1.,red),vec3(1.),m),1.);}`,
   });
 
@@ -48,7 +66,14 @@ gl_FragColor=vec4(k.r*mix(vec3(1.,red),vec3(1.),m),1.);}`,
   }
 
   draw(gl: WebGLRenderer): void {
-    if (Math.abs(this.shift.x) + Math.abs(this.shift.y) < 0.0002 && this.mono < 0.002) return;
+    const off = Math.abs(this.red.x - this.black.x) + Math.abs(this.red.y - this.black.y);
+    if (
+      off + Math.abs(this.black.x) < 0.0002 &&
+      this.mono < 0.002 &&
+      this.roll >= 1 &&
+      this.part === 1
+    )
+      return;
     gl.getDrawingBufferSize(this.size);
     if (this.copy?.image.width !== this.size.x || this.copy.image.height !== this.size.y) {
       this.copy?.dispose();
@@ -57,9 +82,10 @@ gl_FragColor=vec4(k.r*mix(vec3(1.,red),vec3(1.),m),1.);}`,
     }
     gl.copyFramebufferToTexture(this.copy);
     const u = this.material.uniforms;
-    if (u.t && u.s && u.m) {
+    if (u.t && u.o && u.m && u.q) {
+      (u.q.value as Vector3).set(this.part, 0.5 / this.size.x, 0.5 / this.size.y);
       u.t.value = this.copy;
-      u.s.value = this.shift;
+      u.o.value = this.roll;
       u.m.value = this.mono;
     }
     const clear = gl.autoClear;

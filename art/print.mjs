@@ -34,20 +34,20 @@ for (const q of K) {
     if (q.n === 'WAVE')
       ticks += `<path d="${GLYPH[i]}" transform="translate(${x} ${y})" stroke-width=".42"/>`;
     if (q.n === 'OCTAVE')
-      words += `<text x="${x}" y="${y + 0.9}" font-size="2.7">${['−2', '−1', '0', '+1', '+2'][i]}</text>`;
+      words += `<text x="${x}" y="${y + 1.1}" font-size="3.3">${['−2', '−1', '0', '1', '2'][i]}</text>`;
     if (big && i % 10 === 0)
-      words += `<text x="${x}" y="${y + 1.7}" font-size="4.6" font-weight="650">${i}</text>`;
+      words += `<text x="${x}" y="${y + 1.7}" font-size="5.2" font-weight="650">${i}</text>`;
   }
   const y = q.y + (big ? 49 : 17.2);
   words += big
     ? `<text x="${q.x}" y="${y}" font-size="6" font-weight="800" style="font-stretch:140%">DETUNE</text>`
-    : `<text x="${q.x}" y="${y}" font-size="3.2" font-weight="600">${q.n[0] + q.n.slice(1).toLowerCase()}</text>`;
+    : `<text x="${q.x}" y="${y + 0.6}" font-size="4.3" font-weight="600">${q.n[0] + q.n.slice(1).toLowerCase()}</text>`;
 }
 const steps = S.map(
-  (k, i) => `<text x="${k.x}" y="${k.y - 9.6}" font-size="3" font-weight="600">${i + 1}</text>`,
+  (k, i) => `<text x="${k.x}" y="${k.y + 13.2}" font-size="3.9" font-weight="600">${i + 1}</text>`,
 ).join('');
 const head = (x, y, t) =>
-  `<text x="${x}" y="${y}" font-size="4.8" font-weight="800" text-anchor="start" style="font-stretch:130%">${t}</text>`;
+  `<text x="${x}" y="${y}" font-size="5.8" font-weight="800" text-anchor="start" style="font-stretch:130%">${t}</text>`;
 const rules = '<path d="M16 21.5H101M200 21.5H322M16 73.5H101M200 73.5H322M16 131H322" stroke-width=".55"/>';
 const logo = (dx) =>
   `<text x="${150 + dx}" y="${15.4 + dx * 0.2}" font-size="13" font-weight="900" style="font-stretch:150%">D–1</text>`;

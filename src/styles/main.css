@@ -23,6 +23,9 @@
   /* how far the red plate is off, set by the knob and by scrolling */
   --dx: 4px;
   --dy: 1px;
+  /* and how far the whole red sheet is, for the intro, the menu and a change of language */
+  --px: 0px;
+  --py: 0px;
   --bar: 60px;
   --desk: 76px;
   --pad: clamp(20px, 2.2vw, 40px);
@@ -139,7 +142,10 @@ button {
   color: var(--red);
   mix-blend-mode: multiply;
   pointer-events: none;
-  transform: translate(calc(var(--dx) * var(--k, 0.5)), calc(var(--dy) * var(--k, 0.5)));
+  transform: translate(
+    calc(var(--dx) * var(--k, 0.5) + var(--px)),
+    calc(var(--dy) * var(--k, 0.5) + var(--py))
+  );
 }
 h1 .two,
 h2 .two,
@@ -377,6 +383,9 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* sections: the canvas shows through, text sits on clean paper */
+main {
+  position: relative;
+}
 main > section {
   position: relative;
   pointer-events: none;
@@ -411,7 +420,10 @@ main > section {
   height: 360vh;
 }
 .zero {
-  height: 170vh;
+  height: calc(170vh + var(--foot, 182px));
+}
+.zero ~ .foot {
+  margin-top: calc(var(--foot, 182px) * -1);
 }
 .still {
   display: none;
@@ -428,10 +440,12 @@ html:not(.js) .still,
 .hero {
   height: 100vh;
   height: 100svh;
+  /* the wide word and its second plate must not widen the page */
+  overflow: clip;
 }
 .grating {
   position: absolute;
-  inset: var(--bar) 0 66%;
+  inset: var(--bar) 0 73%;
   background:
     repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 10px),
     repeating-linear-gradient(90deg, var(--red) 0 5.12px, transparent 5.12px 10.24px), var(--paper);
@@ -444,11 +458,11 @@ html:not(.js) .still,
   position: absolute;
   left: 0;
   right: 0;
-  top: 21.5%;
+  top: calc(var(--bar) + 2.6vh);
   padding: 0 1.2vw;
   display: flex;
   justify-content: space-between;
-  font-size: min(23.5vw, 38svh);
+  font-size: min(23.5vw, 32svh);
   font-weight: 900;
   line-height: 0.74;
   letter-spacing: -0.03em;
@@ -462,7 +476,7 @@ html:not(.js) .still,
 .under {
   position: absolute;
   z-index: 2;
-  top: 48.5%;
+  top: calc(var(--bar) + 2.6vh + min(17.6vw, 23.9svh) + 1.6vh);
   left: var(--pad);
   right: var(--pad);
   display: grid;
@@ -473,37 +487,13 @@ html:not(.js) .still,
 .under .more {
   max-width: 34em;
 }
-.intro {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
+/* before the roller comes there is one black word on clean paper */
+.tuning .grating,
+.tuning:not(.inked) .word .two::after {
   visibility: hidden;
 }
-.intro i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 46.5%;
-  height: 3px;
-  background: var(--ink);
-  mix-blend-mode: multiply;
-}
-.intro i + i {
-  background: var(--red);
-  transform: translateY(calc(var(--off, 0) * 26px));
-}
-.intro p {
-  position: absolute;
-  right: var(--pad);
-  top: calc(46.5% - 2.2em);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.tuning .intro {
-  visibility: visible;
-}
-.tuning .under {
-  visibility: hidden;
+.tuning #stage {
+  transition: none;
 }
 
 .card {
@@ -527,6 +517,10 @@ html:not(.js) .still,
   z-index: 1;
   inset: 0;
   visibility: hidden;
+}
+/* while the menu moves the sheet this layer belongs to the sheet, and a knob off screen would widen it */
+html:not(.nogl) .panel {
+  overflow: clip;
 }
 .panel.live {
   visibility: visible;
@@ -772,6 +766,9 @@ html:not(.js) .still,
   min-height: 64px;
 }
 
+.gl :is(.sequence .pin, .back .row, .apart .say) {
+  opacity: var(--on, 1);
+}
 .apart .say {
   position: absolute;
   left: var(--pad);
@@ -787,7 +784,7 @@ html:not(.js) .still,
   left: var(--pad);
   bottom: calc(var(--desk) + 4vh);
   width: 27vw;
-  opacity: var(--show, 0);
+  opacity: calc(var(--show, 0) * var(--on, 1));
 }
 .tr {
   display: grid;
@@ -830,7 +827,7 @@ html:not(.js) .still,
 
 .zero .card {
   right: -2px;
-  bottom: calc(var(--desk) - 2px);
+  bottom: calc(var(--foot, 182px) - 2px);
   width: min(31vw, 470px);
   padding: 26px var(--pad) 28px 26px;
 }
@@ -877,8 +874,10 @@ html:not(.js) .still,
   min-height: 44px;
 }
 
-/* menu: the page parts into its plates and the way out is between them */
+/* menu: the page parts into its two sheets and the way out is between them */
 .menu {
+  --go: 38vw;
+  --rise: 0px;
   position: fixed;
   z-index: 40;
   inset: 0;
@@ -887,54 +886,175 @@ html:not(.js) .still,
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: calc(var(--bar) + 20px) var(--pad) 28px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
+  overflow: clip;
 }
 .menu[open] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4vh;
+  display: grid;
+  place-items: center;
 }
 .menu::backdrop {
   background: none;
 }
 .menu nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1vh;
+  display: grid;
+  gap: 1.2vh;
 }
 .menu nav a {
-  padding: 2px 18px;
-  background: var(--paper);
+  --k: 1;
+  position: relative;
+  display: block;
+  padding: 0.1em 0.2em 0.14em;
+  text-align: center;
   text-decoration: none;
-  font-size: clamp(36px, 9.5vh, 92px);
+  font-size: min(5.1vw, 12vh);
   font-weight: 880;
   font-stretch: 140%;
-  line-height: 1.12;
+  line-height: 1;
   letter-spacing: -0.02em;
 }
-.menu nav a[aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.12em;
+:lang(ru) .menu nav a {
+  font-size: min(4.6vw, 12vh);
+  font-stretch: 122%;
 }
-main,
-.desk {
-  transition:
-    transform 0.6s cubic-bezier(0.6, 0, 0.2, 1),
-    opacity 0.45s;
-}
-.parted main,
-.parted .desk {
+/* the black half of a word comes out of the black sheet and the red half out of the red one */
+.menu nav .two {
+  transform: translate(calc(var(--go) * -1), calc(var(--rise) * -1));
   opacity: 0;
+  transition:
+    transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.6),
+    opacity 0.16s;
 }
-.parted .bar {
-  visibility: hidden;
+.menu nav .two::after {
+  transform: translate(calc(var(--go) * 2), calc(var(--rise) * 2));
+  transition: transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+.parted .menu nav .two {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--late),
+    opacity 0.2s var(--late);
+}
+.parted .menu nav .two::after {
+  transform: var(--miss);
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--late);
+}
+/* every word is badly printed in its own way */
+.menu nav a:nth-child(1) {
+  --late: 0.1s;
+  --miss: translate(0.16em, 0.02em);
+}
+.menu nav a:nth-child(2) {
+  --late: 0.14s;
+  --miss: translate(0.02em, -0.13em);
+}
+.menu nav a:nth-child(3) {
+  --late: 0.18s;
+  --miss: rotate(-3.2deg);
+}
+.menu nav a:nth-child(4) {
+  --late: 0.22s;
+  --miss: scale(1.09, 0.9);
+}
+.parted .menu nav a:is(:hover, :focus-visible) .two::after {
+  transform: none;
+  transition: transform 0.24s var(--snap);
+}
+.parted .menu nav a:active .two {
+  transform: translateY(3px);
+  transition-duration: 0.05s;
+}
+/* where you are is where the crop marks are */
+.menu nav a[aria-current]::before,
+.menu nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -0.24em;
+  width: 0.22em;
+  border: solid var(--ink);
+  border-width: 3px 0 3px 3px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.menu nav a[aria-current]::after {
+  inset: 0 -0.24em 0 auto;
+  border-width: 3px 3px 3px 0;
+}
+.parted .menu nav a[aria-current]::before,
+.parted .menu nav a[aria-current]::after {
+  opacity: 1;
+  transition-delay: 0.42s;
+}
+.menu-shut {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
+  height: calc(var(--bar) - 2px);
+  background: var(--paper);
+  border: var(--rule);
+  border-top: 0;
+  border-right: 0;
+}
+.parted :is(.bar, main, .desk) {
+  will-change: transform;
+}
+
+/* another language: the red plate already speaks it, the black one is about to */
+:where(.turning) {
+  position: relative;
+}
+.retune :is(.turning, .two) {
+  color: transparent;
+  transition: color 0.2s 0.14s;
+}
+.retune.retuned :is(.turning, .two) {
+  color: inherit;
+  transition: color 0.2s;
+}
+/* what comes in from the right must not make a phone page wider */
+.retune :is(.bar, main, .desk) {
+  overflow-x: clip;
+}
+.turning::after {
+  content: attr(data-n);
+  content: attr(data-n) / '';
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--red);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: red-first 0.78s both;
+}
+:is(button, .btn, .cell).turning::after {
+  display: grid;
+  place-items: center;
+}
+.retune :is(.btn, .hold, .mark, .menu a, .r-c) .two::after {
+  white-space: nowrap;
+}
+@keyframes red-first {
+  from {
+    transform: translateX(34px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  30% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateX(7px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  to {
+    transform: none;
+    opacity: 0;
+  }
 }
 
 /* pages with text on one side and the instrument on the other */
@@ -1278,7 +1398,7 @@ summary {
   }
   .two.wide-only,
   .wide-only,
-  .cell span {
+  .menu-open span {
     display: none;
   }
   .bar .btn {
@@ -1290,6 +1410,24 @@ summary {
   }
   .mark {
     font-size: 20px;
+    padding: 0 16px;
+  }
+  .menu {
+    --go: 0px;
+    --rise: 26vh;
+  }
+  .menu nav {
+    gap: 0;
+  }
+  .menu nav a {
+    font-size: min(9vw, 7.6vh);
+    padding: 0.16em 0.2em;
+  }
+  :lang(ru) .menu nav a {
+    font-size: min(8.6vw, 7.6vh);
+    padding: 0.28em 0.2em;
+  }
+  .menu-shut {
     padding: 0 16px;
   }
   .pull,
@@ -1315,14 +1453,14 @@ summary {
     font-size: 19px;
   }
   .grating {
-    inset: var(--bar) 0 79%;
+    inset: var(--bar) 0 86%;
   }
   .word {
-    top: 14%;
+    top: calc(var(--bar) + 1.8svh);
     font-size: min(25vw, 15svh);
   }
   .under {
-    top: 26.5%;
+    top: calc(var(--bar) + 1.8svh + min(19vw, 11.4svh) + 10px);
     display: block;
   }
   .under .more {
@@ -1330,13 +1468,6 @@ summary {
   }
   .lead {
     font-size: clamp(20px, 5.9vw, 34px);
-  }
-  .intro i,
-  .intro p {
-    top: 30%;
-  }
-  .intro p {
-    top: calc(30% + 34px);
   }
   h2,
   .envelope h2 {

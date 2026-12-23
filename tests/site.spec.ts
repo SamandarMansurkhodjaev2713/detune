@@ -41,7 +41,7 @@ test('the red knob retunes the page and sounds while it is held', async ({ page 
   await page.goto('./');
   await ready(page);
   const knob = page.locator('.panel [data-ctl=detune]');
-  await expect(knob).toHaveAttribute('aria-valuetext', '+7 cents');
+  await expect(knob).toHaveAttribute('aria-valuetext', '7 cents');
   if (wide(page)) {
     const b = await knob.boundingBox();
     if (!b) throw new Error('the knob is not on screen');
@@ -52,7 +52,7 @@ test('the red knob retunes the page and sounds while it is held', async ({ page 
     await page.mouse.move(x, b.y + b.height * 0.12, { steps: 6 });
     await page.mouse.up();
     await expect(page.locator('.hold')).not.toHaveAttribute('data-on', '');
-    await expect(knob).not.toHaveAttribute('aria-valuetext', '+7 cents');
+    await expect(knob).not.toHaveAttribute('aria-valuetext', '7 cents');
   }
   await knob.focus();
   await page.keyboard.press('Home');
@@ -87,7 +87,7 @@ test('a patch turns the knobs', async ({ page }) => {
   const patch = page.locator('[data-patch=engine]');
   await patch.click();
   await expect(patch).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.r-c')).toHaveText('+30 cents');
+  await expect(page.locator('.r-c')).toHaveText('30 cents');
   await patch.click();
   await expect(patch).toHaveAttribute('aria-pressed', 'false');
 });
@@ -128,6 +128,11 @@ test('languages', async ({ browser, page }) => {
   await page.goto('specs/');
   await page.locator('.bar [hreflang=ru]').click();
   await expect(page).toHaveURL(/ru\/specs\/$/);
+  await expect(page.locator('h1')).toHaveText('Характеристики');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await page.goBack();
+  await expect(page.locator('h1')).toHaveText('Specs');
+  await page.goForward();
   await expect(page.locator('h1')).toHaveText('Характеристики');
   const c = await browser.newContext({ locale: 'ru-RU' });
   const first = await c.newPage();

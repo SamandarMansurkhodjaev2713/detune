@@ -1,3 +1,4 @@
+/** Returns true while it has something to do. */
 type Task = (dt: number, now: number) => boolean;
 
 /** One frame loop for the page. It stops by itself when no task has anything left to do. */
@@ -19,7 +20,7 @@ class Loop {
   }
 
   private readonly tick = (now: number): void => {
-    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
+    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
     let busy = false;
     for (const t of this.tasks) busy = t(dt, now) || busy;

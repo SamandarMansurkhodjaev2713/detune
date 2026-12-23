@@ -31,8 +31,10 @@ export class Paper {
   constructor(ao: Texture) {
     const material = surface({
       key: 'paper',
-      color: '#f4f4f3',
+      color: '#ffffff',
       roughness: 0.94,
+      // a shadow is sharp where it leaves the instrument and loses its edge on the way
+      soft: 'mix(1.6,11.,smoothstep(0.,.075,length(max(abs(vW.xz)-vec2(.186,.094),0.))))',
       uniforms: {
         ...this.u,
         uAo: tex(ao),
@@ -69,6 +71,8 @@ float cover(float f,float d,out float far){
   vec2 e=fwidth(p)*.7;
   vec2 i=smoothstep(uRect.xy-e,uRect.xy+e,p)*(1.-smoothstep(uRect.zw-e,uRect.zw+e,p));
   float on=i.x*i.y; A*=on; R*=on;
+  // ink soaks in unevenly, so a large black is never quite flat
+  float soak=.93+.07*n3(vec3(p*1500.,5.)); A*=soak; R*=soak;
   float grain=.985+.03*n3(vec3(p*1900.,1.));
   diffuseColor.rgb=diffuseColor.rgb*grain*(1.-A-R)+uInkC*A+uRedC*R;`,
       shade: /* glsl */ `

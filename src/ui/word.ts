@@ -6,7 +6,9 @@ export function word(): void {
   if (!el) return;
   const fit = (): void => {
     const letters = [...el.children].reduce((s, c) => s + (c as HTMLElement).offsetWidth, 0);
-    const room = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2;
+    // the parent, because the word itself is already stretched on the second call
+    const room =
+      (el.parentElement?.clientWidth ?? 0) - parseFloat(getComputedStyle(el).paddingLeft) * 2;
     const k = letters ? room / letters : 1;
     el.style.justifyContent = 'flex-start';
     el.style.width = `${(100 / k).toFixed(3)}%`;

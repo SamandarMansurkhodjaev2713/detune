@@ -44,7 +44,7 @@ export function head(c: Ctx): string {
       ? `if(!s&&!r&&/^ru\\b/i.test(navigator.language))location.replace(${JSON.stringify(ru || './')}+location.hash);`
       : '';
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1')}catch(e){}${go}})()</script>
+<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1')}catch(e){}${go}})()</script>
 <title>${esc(t.titles[page])}</title><meta name="description" content="${esc(t.description)}">
 <meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website">
 <meta name="theme-color" content="#f7f7f6"><meta name="color-scheme" content="light">
@@ -64,8 +64,8 @@ export function bar(c: Ctx): string {
   return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
 ${page === 'order' ? '' : `<a class="btn" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
-<a class="cell" href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.other}">${t.otherShort}</a>
-<button class="cell menu-open" type="button" aria-haspopup="dialog" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
+<a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.other}">${t.otherShort}</a>
+<button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
 <dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(
     ['home', 'sound', 'specs', 'order'] as const
   )
@@ -73,7 +73,9 @@ ${page === 'order' ? '' : `<a class="btn" href="${link(c, 'order')}">${two(c.t.p
       (p) =>
         `<a href="${link(c, p)}"${p === page ? ' aria-current="page"' : ''}>${two(t.nav[p])}</a>`,
     )
-    .join('')}</nav><button class="btn menu-shut" type="button">${two(t.close)}</button></dialog>`;
+    .join(
+      '',
+    )}</nav><button class="cell menu-shut" type="button">${two(t.close)}</button></dialog><p class="vh say-lang" role="status"></p>`;
 }
 
 export const desk = (c: Ctx): string => {
