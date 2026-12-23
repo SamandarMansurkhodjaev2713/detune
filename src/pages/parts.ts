@@ -28,7 +28,7 @@ export interface Ctx {
 export const link = (c: Ctx, to: Page): string => c.base + PATHS[to] || './';
 
 export const orderButton = (c: Ctx): string =>
-  `<a class="btn" href="${link(c, 'order')}">${two(c.t.preorder)}</a>`;
+  `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder)}</a>`;
 
 export const still = (c: Ctx, name: string, alt: string): string =>
   `<img class="still still-${name}" src="${c.root}stills/${name}.webp" alt="${esc(alt)}" width="1440" height="900" loading="lazy" decoding="async">`;
@@ -63,7 +63,7 @@ export function bar(c: Ctx): string {
       : root + PATHS[page] || './';
   return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
-${page === 'order' ? '' : `<a class="btn" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
+${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
 <a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.other}">${t.otherShort}</a>
 <button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
 <dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(
@@ -80,8 +80,8 @@ ${page === 'order' ? '' : `<a class="btn" href="${link(c, 'order')}">${two(c.t.p
 
 export const desk = (c: Ctx): string => {
   const d = c.t.desk;
-  return `<aside class="desk" aria-label="${d.label}"><button class="hold" type="button">${two(d.hold)}</button>
-<button class="run" type="button" aria-pressed="false" data-run="${d.run}" data-stop="${d.stop}">${d.run}</button>
+  return `<aside class="desk" aria-label="${d.label}"><button class="btn hold" type="button">${two(d.hold)}</button>
+<button class="btn run" type="button" aria-pressed="false" data-run="${d.run}" data-stop="${d.stop}">${two(d.run)}</button>
 <p class="read"><b class="r-c">${d.cents(7)}</b><span class="r-b"></span></p>
 <label class="pull"><span class="vh">${c.t.play.knobs.detune}</span><input id="detune" type="range" min="0" max="50" step="1" value="7"></label></aside>`;
 };

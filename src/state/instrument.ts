@@ -9,6 +9,8 @@ class Instrument {
   steps: boolean[] = [...START_STEPS];
   /** The key being played by the sequencer, -1 when it stands still. */
   now = -1;
+  /** The key under a finger, -1 when there is none. */
+  finger = -1;
   /** Octaves away from A 440 of the note last asked for, as a frequency. */
   hz = 220;
   sounding = false;

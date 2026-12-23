@@ -1,4 +1,5 @@
 import { player } from '../audio/player';
+import { touch } from '../audio/touch';
 import { d1 } from '../state/instrument';
 import { SPOTS } from '../state/layout';
 import { type Knob, KNOBS, START, STOPS } from '../state/params';
@@ -15,10 +16,23 @@ export function controls(): void {
     const id = el.dataset.ctl;
     if (isKnob(id)) knob(el, id);
   }
-  for (const b of $$<HTMLButtonElement>('[data-step]'))
+  for (const b of $$<HTMLButtonElement>('[data-step]')) {
+    const i = Number(b.dataset.step);
     b.addEventListener('click', () => {
-      d1.press(Number(b.dataset.step));
+      d1.press(i);
     });
+    // the drawn key goes down under the finger, not after it
+    b.addEventListener('pointerdown', () => {
+      d1.finger = i;
+      d1.changed();
+    });
+    for (const n of ['pointerup', 'pointerleave', 'pointercancel'])
+      b.addEventListener(n, () => {
+        if (d1.finger !== i) return;
+        d1.finger = -1;
+        d1.changed();
+      });
+  }
   for (const r of $$<HTMLInputElement>('[data-knob]')) {
     const id = r.dataset.knob;
     if (isKnob(id))
@@ -96,7 +110,10 @@ function knob(el: HTMLElement, id: Knob): void {
     else raw += (dx - dy) / 190;
     raw = Math.min(1, Math.max(0, raw));
     last = { x: e.clientX, y: e.clientY, a };
+    const was = d1.panel[id];
     d1.turn(id, raw);
+    // a switch falls from one place into the next, a knob only glides
+    if (was !== d1.panel[id] && !big && STOPS[id]) touch('notch');
   });
   const end = (e: PointerEvent): void => {
     if (!last) return;

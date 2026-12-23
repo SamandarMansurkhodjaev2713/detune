@@ -54,7 +54,7 @@ export const PATCHES: Patch[] = [
       release: 0.25,
       detune: 0.18,
     },
-    { step: 0.24, hold: 0.2, notes: [57, 69, 60, 57, 64, 57, 67, 69], trim: 1.48 },
+    { step: 0.24, hold: 0.2, notes: [57, 69, 60, 57, 64, 57, 67, 69], trim: 1.65 },
   ),
   make(
     'committee',

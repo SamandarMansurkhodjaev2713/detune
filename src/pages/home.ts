@@ -1,3 +1,4 @@
+import { draft } from './draft';
 import { type Ctx, esc, foot, orderButton, panel, still, two } from './parts';
 
 const range = (id: string, label: string): string =>
@@ -12,6 +13,7 @@ export function home(c: Ctx): string {
   return `<main id="main">
 <section class="hero" data-shot="hero">
 <div class="grating" aria-hidden="true"></div>
+${draft()}
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
 <div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div>
 </section>
@@ -34,9 +36,9 @@ ${panel(c)}
 <div class="base"><div class="faders four">${(['attack', 'decay', 'sustain', 'release'] as const).map((id) => range(id, k[id])).join('')}</div></div></div>
 </section>
 
-<section class="sequence" data-shot="sequence"><div class="pin"><div class="row"><h2>${two(t.sequence.title)}</h2><p>${t.sequence.body}</p>
+<section class="sequence" data-shot="sequence"><div class="pin"><div class="band"><div class="row"><h2>${two(t.sequence.title)}</h2><p>${t.sequence.body}</p>
 <button class="btn run2" type="button" aria-pressed="false" data-run="${t.desk.run}" data-stop="${t.desk.stop}">${two(t.desk.run)}</button></div>
-<div class="grid" role="group" aria-label="${t.play.steps}">${Array.from({ length: 16 }, (_, i) => `<button type="button" data-step="${i}" aria-pressed="false" aria-label="${t.play.step(i + 1)}">${i + 1}</button>`).join('')}</div></div>
+<div class="grid" role="group" aria-label="${t.play.steps}">${Array.from({ length: 16 }, (_, i) => `<button type="button" data-step="${i}" aria-pressed="false" aria-label="${t.play.step(i + 1)}">${i + 1}</button>`).join('')}</div></div></div>
 </section>
 
 <section class="apart" data-shot="apart"><div class="pin">
@@ -48,8 +50,8 @@ ${panel(c)}
 ${still(c, 'apart', t.apart.still)}</div>
 </section>
 
-<section class="back" data-shot="back"><div class="pin"><div class="row"><h2>${two(t.back.title)}</h2>
-<ul>${t.back.list.map((x) => `<li>${x}</li>`).join('')}</ul><p>${t.back.body}</p></div>${still(c, 'back', t.back.still)}</div>
+<section class="back" data-shot="back"><div class="pin"><ul class="wires">${t.back.list.map((x, i) => `<li style="--i:${i}"><span>${x}</span></li>`).join('')}</ul>
+<div class="band"><div class="row"><h2>${two(t.back.title)}</h2><p>${t.back.body}</p></div></div>${still(c, 'back', t.back.still)}</div>
 </section>
 
 <section class="zero" data-shot="zero"><div class="pin"><div class="card"><h2>${two(t.zero.title)}</h2>

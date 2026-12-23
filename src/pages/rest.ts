@@ -32,7 +32,7 @@ export const order = (c: Ctx): string => {
 <p class="small" data-s="note"></p></div>
 <p class="mail"><label for="mail">${t.email}</label><input id="mail" name="mail" type="email" autocomplete="email" inputmode="email" aria-describedby="mail-e"><span class="err" id="mail-e" role="alert"></span></p>
 <p class="err pay-e" role="alert"></p>
-<p class="demo">${t.demo}</p><button class="btn big" type="submit">${two(t.pay(c.t.money(200)))}</button>
+<p class="demo">${t.demo}</p><button class="btn go big" type="submit">${two(t.pay(c.t.money(200)))}</button>
 <details><summary>${t.controls}</summary><label class="opt"><input type="checkbox" class="x-dec"><span>${t.decline}</span></label><label class="opt"><input type="checkbox" class="x-sold"><span>${t.sellout}</span></label></details></form>
 <div class="done" tabindex="-1" hidden><h2></h2><p></p><p class="acts"><button class="btn d-edit" type="button">${two(t.edit)}</button><button class="btn d-new" type="button">${two(t.fresh)}</button></p></div>
 </div>${foot(c)}</main>`;

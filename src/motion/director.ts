@@ -13,6 +13,10 @@ interface Part {
   name: ShotName;
   top: number;
   height: number;
+  /** Its words are on the page. They come and go by the clock, so no scroll position leaves them half way. */
+  on: boolean;
+  /** The camera stands in its place. */
+  set: boolean;
 }
 interface Place {
   a: Part;
@@ -67,6 +71,9 @@ export class Director {
   private readonly sheets = $$('.bar, main, .desk');
   private readonly rows = $$('.bar, .desk');
   private readonly foot = $('.foot');
+  private readonly wires = $$('.wires li');
+  /** From the bottom of the window to the line where the socket names stand. */
+  private floor = 0;
   private dirty = true;
   private css = '';
   private moved = '';
@@ -108,12 +115,26 @@ export class Director {
     if (this.foot) page?.style.setProperty('--foot', `${this.foot.offsetHeight}px`);
     this.end = Math.max(0, document.body.offsetHeight - this.vh);
     // offsets, because they do not notice that the menu has carried the sheet away
-    this.parts = $$('[data-shot]').map((el) => ({
-      el,
-      name: el.dataset.shot as ShotName,
-      top: (page?.offsetTop ?? 0) + (el === page ? 0 : el.offsetTop),
-      height: el.offsetHeight,
-    }));
+    this.parts = $$('[data-shot]').map((el, i) => {
+      // some sections lie under their neighbours for a screen; the camera counts without the overlap
+      const s = getComputedStyle(el);
+      const early = Math.min(0, parseFloat(s.marginTop));
+      const late = Math.min(0, parseFloat(s.marginBottom));
+      return {
+        el,
+        name: el.dataset.shot as ShotName,
+        top: (page?.offsetTop ?? 0) + (el === page ? 0 : el.offsetTop) - early,
+        height: el.offsetHeight + early + late,
+        on: this.parts[i]?.on ?? false,
+        set: this.parts[i]?.set ?? false,
+      };
+    });
+    const names = $('.wires');
+    if (names) {
+      const room = parseFloat(getComputedStyle(names).getPropertyValue('--room'));
+      const rows = [$('.back .band'), $('.desk')].map((el) => el?.offsetHeight ?? 0);
+      this.floor = rows.reduce((a, b) => a + b, room);
+    }
     this.stage?.resize();
     this.css = this.laid = '';
     this.touch();
@@ -295,6 +316,11 @@ export class Director {
     if (this.parts.length === 1 && name !== 'lost' && name !== 'specs' && this.end)
       shot.az += (this.eased / this.end) * 16;
     if (at.a.name === 'apart') shot.az += (at.local - 0.5) * 26 * (1 - k);
+    // whole, the instrument is low and near; the picture steps back only as the layers rise
+    const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
+    shot.at[1] -= 0.062 * whole;
+    shot.w -= 0.12 * whole;
+    shot.h -= 0.08 * whole;
     if (at.a.name === 'back' && !quiet) shot.az += (at.local - 0.5) * 18 * (1 - k);
 
     // between two sections the plates pass each other once
@@ -322,6 +348,7 @@ export class Director {
     const turning = stage.device.update(dt);
     stage.look(f);
     const settling = this.overlay(stage, f, name, dt);
+    if (name === 'back') this.leads(stage);
     if (quiet && this.cutTo !== name) this.fade(name);
     const awake = busy || turning || settling;
     const sharpening = stage.settle(awake, dt);
@@ -347,17 +374,22 @@ export class Director {
     const dy = (quiet ? 0 : this.lag) + x * 0.16;
     const seen = this.parts.filter((p) => p.top < y + this.vh && p.top + p.height > y);
     const css = [x, dy, px, py].map((v) => `${v.toFixed(1)}px`);
-    // while the camera travels, words would lie across the instrument: they leave first and come last
-    const on = seen.map((p) => {
-      if (at.a === at.b) return '1';
-      return clamp(p === at.a ? 1 - at.k * 3.2 : (at.k - 0.62) * 3.4).toFixed(2);
-    });
-    const key = css.join() + seen.map((p, i) => p.name + (on[i] ?? '')).join();
+    for (const p of this.parts) {
+      const last = at.a === at.b;
+      // words that lie on the bare paper wait until the instrument has made room for them
+      const [come, go] = p.name === 'apart' ? [0.74, 0.12] : [0.3, 0.42];
+      const on = p === at.a ? last || at.k < go : p === at.b && at.k > come;
+      // names on lines need a camera that has almost arrived
+      const set = p === at.a ? last || at.k < 0.05 : p === at.b && at.k > 0.93;
+      if (on === p.on && set === p.set) continue;
+      p.on = on;
+      p.set = set;
+      p.el.classList.toggle('on', on);
+      p.el.classList.toggle('set', set);
+    }
+    const key = css.join() + seen.map((p) => p.name).join();
     if (key !== this.css) {
       this.css = key;
-      seen.forEach((p, i) => {
-        p.el.style.setProperty('--on', on[i] ?? '1');
-      });
       for (const el of [...this.rows, ...seen.map((p) => p.el)])
         ['--dx', '--dy', '--px', '--py'].forEach((n, i) => {
           el.style.setProperty(n, css[i] ?? '0px');
@@ -372,6 +404,17 @@ export class Director {
     for (const p of this.parts) p.el.style.visibility = go && !seen.includes(p) ? 'hidden' : '';
     if (this.foot) this.foot.style.visibility = go ? 'hidden' : '';
     for (const el of this.sheets) el.style.transform = go;
+  }
+
+  /** Runs a line from every socket down to its name. */
+  private leads(stage: Stage): void {
+    const y = this.vh - this.floor;
+    this.wires.forEach((el, i) => {
+      const q = stage.point(0.132 - i * 0.04, 0.0065, -0.0885);
+      const deep = tall.matches ? 0 : (i % 2) * 34;
+      el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+      el.style.setProperty('--long', `${Math.max(12, y - q.y + deep).toFixed(1)}px`);
+    });
   }
 
   /** Lays the real buttons over the drawn ones, once the camera has stopped. True while it waits. */

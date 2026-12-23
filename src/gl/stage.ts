@@ -194,6 +194,12 @@ export class Stage {
     this.camera.updateMatrixWorld();
   }
 
+  /** Where a point of the instrument is on the screen. */
+  point(x: number, y: number, z: number): { x: number; y: number } {
+    const p = this.aim.set(x, y, z).project(this.camera);
+    return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h };
+  }
+
   /** Screen pixels and size of a round part of the panel. */
   spot(x: number, z: number, r: number, rise: number): { x: number; y: number; r: number } {
     const p = this.aim.set(x, FACE + rise, z).project(this.camera);

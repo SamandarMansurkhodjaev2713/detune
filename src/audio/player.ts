@@ -33,6 +33,10 @@ class Player {
     return this.engine;
   }
 
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
+
   get awake(): boolean {
     return this.ctx?.state === 'running';
   }

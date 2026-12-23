@@ -233,8 +233,9 @@ export class Engine {
     to(this.gainB.gain, p.levelB ** 1.5 * 0.7);
     to(this.push.gain, push);
     // more drive is more colour, not more volume
-    // and a ringing filter is turned down by about half of what it adds
-    to(this.makeup.gain, (0.6 / Math.tanh(push) ** 0.9) * 10 ** (-0.5 * p.resonance));
+    // and a ringing filter is turned down by half of what it adds, by more where it starts to whistle
+    const ring = 0.5 * p.resonance + 0.35 * p.resonance ** 8;
+    to(this.makeup.gain, (0.6 / Math.tanh(push) ** 0.9) * 10 ** -ring);
     to(this.f1.frequency, cutoffHz(p.cutoff));
     to(this.f2.frequency, cutoffHz(p.cutoff));
     to(this.f1.Q, q1);

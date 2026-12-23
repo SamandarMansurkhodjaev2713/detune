@@ -8,8 +8,14 @@ export function zero(director: Director): void {
   const done = $('.z-done');
   let was = cents(d1.panel);
   let timer = 0;
+  const keys = [
+    [$('.to0'), 0],
+    [$('.to7'), 7],
+  ] as const;
   const show = (): void => {
     const c = cents(d1.panel);
+    // the key of the place where the knob already stands stays down
+    for (const [el, at] of keys) el?.setAttribute('aria-pressed', String(c === at));
     if (c === was) return;
     was = c;
     clearTimeout(timer);
@@ -23,6 +29,7 @@ export function zero(director: Director): void {
     }, 350);
   };
   d1.subscribe(show);
+  show();
   document.addEventListener('tongue', () => {
     if (done?.textContent) done.textContent = t.zero.done;
   });

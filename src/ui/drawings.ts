@@ -97,7 +97,7 @@ export class Drawings {
 
   signal(w: Waves, show: number): void {
     const s = show.toFixed(2);
-    if (s !== this.seen) this.pin?.style.setProperty('--show', s);
+    if (s !== this.seen) this.pin?.classList.toggle('lit', show > 0.5);
     this.seen = s;
     if (show <= 0) return;
     [w.out, w.a, w.b].forEach((x, i) => this.lines[i]?.setAttribute('d', path(x, 400, 100)));

@@ -382,14 +382,14 @@ export class Device {
     }
     this.keys.forEach((k, i) => {
       const lit = d1.steps[i] ? 1 : 0;
-      const hit = d1.now === i ? 1 : 0;
+      const hit = d1.now === i ? 1 : d1.finger === i ? 1.35 : 0;
       const step = (from: number, to: number): number =>
         Math.abs(to - from) < 0.004 ? to : from + (to - from) * quick;
       k.lit = step(k.lit, lit);
       k.down = step(k.down, hit);
       busy ||= k.lit !== lit || k.down !== hit;
       k.body.set('#f2f1ec').lerp(TINT, k.lit);
-      k.glow.value = k.down * (lit ? 0.9 : 0.12);
+      k.glow.value = d1.now === i ? k.down * (lit ? 0.9 : 0.12) : 0;
       k.mesh.position.y = -0.0012 * k.down - 0.0006 * k.lit;
     });
     return busy;

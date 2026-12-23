@@ -16,6 +16,7 @@ import { word } from './ui/word';
 import { zero } from './ui/zero';
 import type { Stage } from './gl/stage';
 import { player } from './audio/player';
+import { touches } from './audio/touch';
 import { tall } from './motion/loop';
 
 const root = document.documentElement;
@@ -23,6 +24,7 @@ const director = new Director(new Drawings());
 let stage: Stage | null = null;
 
 controls();
+touches();
 desk();
 menu(director);
 word();
