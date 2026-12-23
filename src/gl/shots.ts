@@ -49,7 +49,7 @@ export type ShotName =
   | 'lost';
 
 export const WIDE: Record<ShotName, Shot> = {
-  hero: s({ at: [-0.02, 0, -0.079], el: 90, w: 0.36, h: 0.27, rect: [-FAR, -FAR, FAR, -0.138] }),
+  hero: s({ at: [0, 0, -0.0781], el: 90, w: 0.4, h: 0.29, rect: [-FAR, -FAR, FAR, -0.1413] }),
   play: s({
     at: [0, 0.012, 0],
     az: -21,

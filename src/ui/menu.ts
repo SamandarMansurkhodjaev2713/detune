@@ -17,7 +17,11 @@ export function menu(director: Director): void {
     director.stir();
   };
   const shut = (): void => {
-    if (!director.partedTo) return;
+    if (!director.partedTo) {
+      clearTimeout(timer);
+      if (box.open) box.close();
+      return;
+    }
     go(0);
     // the words go back into the sheets first; the dialog itself has nothing to show after that
     timer = window.setTimeout(
@@ -29,9 +33,14 @@ export function menu(director: Director): void {
   };
   open.addEventListener('click', () => {
     if (!box.open) box.showModal();
-    // the words must exist in their starting place before they are sent to the gap
-    void box.offsetWidth;
-    go(1);
+    clearTimeout(timer);
+    // the words are laid out and painted in their starting place in one frame and sent to the gap in the
+    // next, or the two styles of the whole page would be worked out in one long step
+    requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        if (box.open) go(1);
+      });
+    });
   });
   box.addEventListener('cancel', (e) => {
     e.preventDefault();

@@ -65,7 +65,7 @@ export function bar(c: Ctx): string {
   return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
 ${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
-<a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.other}">${t.otherShort}</a>
+<a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.otherShort}, ${t.other}">${t.otherShort}</a>
 <button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
 <dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(
     ['home', 'sound', 'specs', 'order'] as const

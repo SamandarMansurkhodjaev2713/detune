@@ -533,8 +533,9 @@ html:not(.js) .still,
 /* the line plate, laid over the place where the camera will show the model: see hero in gl/shots.ts */
 .draft {
   /* pixels in a metre, with the panel a little nearer to the eye than the paper */
-  --m: min(100lvh / 0.27, 100vw / 0.36) * 1.0465;
-  --z: 0.086;
+  --m: min(100lvh / 0.29, 100vw / 0.4) * 1.0465;
+  --x: 0;
+  --z: 0.0781;
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
@@ -557,7 +558,7 @@ html:not(.js) .draft {
 }
 .draft svg {
   position: absolute;
-  left: calc(50% + 0.02 * var(--m));
+  left: calc(50% + var(--x) * var(--m));
   top: calc(50% + var(--z) * var(--m));
   width: calc(0.42 * var(--m));
   transform: translate(-50%, -50%);
@@ -635,6 +636,10 @@ html:not(.js) .draft {
   visibility: hidden;
 }
 
+/* the second plate of a key is not in the page before the red sheet is */
+.tuning:not(.inked) .btn .two::after {
+  opacity: 0;
+}
 .rolling #stage,
 .tuning #stage {
   transition: none;
@@ -1828,6 +1833,7 @@ summary {
   }
   .draft {
     --m: min(100lvh / 0.186, 100vw / 0.086) * 1.069;
+    --x: 0.02;
     --z: 0.05;
   }
   .draft.far {
