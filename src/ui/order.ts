@@ -119,7 +119,12 @@ export function order(dress: (side: Side) => void): void {
     const one = o.batch === '1';
     const h = $('h2', done);
     const p = $('p', done);
-    if (h) h.textContent = one ? t.order.done1(n, t.order.side[o.side]) : t.order.done2;
+    // the name of the instrument must not break at its hyphen
+    if (h)
+      h.innerHTML = (one ? t.order.done1(n, t.order.side[o.side]) : t.order.done2).replace(
+        /D-1s?/,
+        '<span class="whole">$&</span>',
+      );
     if (p)
       p.textContent = one
         ? t.order.text1(t.money(DEPOSIT * n), t.money((UNIT + SHIP[o.to] - DEPOSIT) * n), to)

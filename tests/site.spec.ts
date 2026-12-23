@@ -195,7 +195,7 @@ test('reduced motion keeps the order and the meaning', async ({ page }) => {
   await page.goto('./');
   await ready(page);
   await page.locator('section.apart').evaluate((e) => {
-    scrollTo({ top: (e as HTMLElement).offsetTop + 200, behavior: 'instant' });
+    scrollTo({ top: (e as HTMLElement).offsetTop + innerHeight + 200, behavior: 'instant' });
   });
   await expect(page.locator('.apart h2')).toBeInViewport();
   await expect(page.locator('.va path')).toHaveAttribute('d', /^M/);

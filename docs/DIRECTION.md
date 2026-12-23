@@ -18,7 +18,7 @@
 | Envelope           | The note as one black shape                                                 | Four faders              |
 | Sixteen steps      | The row of keys, close                                                      | Press keys while it runs |
 | One circuit, twice | The case opens; a black board and the same board in red                     | Watch A, B and their sum |
-| Seven sockets      | The back                                                                    |                          |
+| Seven sockets      | The back, a line from every socket to its name                              | Walk round it            |
 | Now tune it        | Straight down again                                                         | Bring the knob to zero   |
 
 At zero the prints meet, the red ink leaves the page for two seconds and the picture stands still.
@@ -31,4 +31,6 @@ At zero the prints meet, the red ink leaves the page for two seconds and the pic
 - **No depth of field.** A photographer would blur the far edge of an object this size, but the lines of the print have to stay sharp to the horizon or the moiré dies.
 - **The panel print is out of register on purpose.** So is every heading. Labels that have to be read at a small size are printed once.
 - **Real parts, not a clean render.** Powder-coated steel, spark-textured knobs with a slight shine where they are held, a turned cap on the big one, walnut with open pores and true end grain, hex nuts with washers, screws that all stop at a different angle. The red board carries a remark that only those who open the case will read.
+- **The buttons are the keys.** A key of the panel was made wider, lit by the same window and looked at from above. The page stretches its middle. White is an action, red is the way to the order, a red key that stays down is on. Sliders wear the caps of the same family.
+- **No words across the instrument.** Text lies on its own sheet, on bare paper, or at the end of a line.
 - **Two typefaces in one voice.** Anybody has a width axis, so one word can be squeezed and stretched. It has no Cyrillic; Roboto Flex shares the axis and takes over for Russian.

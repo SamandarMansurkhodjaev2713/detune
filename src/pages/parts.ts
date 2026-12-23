@@ -52,6 +52,7 @@ export function head(c: Ctx): string {
 ${page === 'lost' ? '<meta name="robots" content="noindex">' : `<link rel="alternate" vite-ignore hreflang="en" href="${en || './'}"><link rel="alternate" vite-ignore hreflang="ru" href="${ru}">`}
 <link rel="preload" href="${root}fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 ${t.lang === 'ru' ? `<link rel="preload" href="${root}fonts/flex-c.woff2" as="font" type="font/woff2" crossorigin>` : ''}
+${['key-white', 'key-red', 'fader-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}
 <link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
 }
 

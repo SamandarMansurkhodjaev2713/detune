@@ -88,6 +88,9 @@ h2 {
 .small {
   font-size: 16px;
 }
+p {
+  text-wrap: pretty;
+}
 button,
 input,
 select {
@@ -143,7 +146,8 @@ button {
   mix-blend-mode: multiply;
   pointer-events: none;
   transform: translate(
-    calc(var(--dx) * var(--k, 0.5) + var(--px)),
+    /* never so far that a word of this size falls into two */
+    calc(min(var(--dx) * var(--k, 0.5), 0.11em) + var(--px) * var(--far, 1)),
     calc(var(--dy) * var(--k, 0.5) + var(--py))
   );
 }
@@ -273,6 +277,10 @@ h2.two {
 .btn > .two,
 .btn > b {
   transition: transform 0.14s var(--snap);
+}
+/* the plates of a key do not leave the key, unless the whole sheet is parted */
+.btn {
+  --far: 0.35;
 }
 /* the way to the order is the red key */
 .go {
@@ -1222,6 +1230,21 @@ html:not(.gl) .wires li::before {
   border-top: 0;
   border-right: 0;
 }
+/* parted, the red of the keys goes away with the red sheet */
+.parted .btn {
+  --far: 1;
+  --cap: url('/keys/key-white.webp');
+}
+.parted .go > .two::after {
+  color: var(--red);
+  mix-blend-mode: multiply;
+}
+.parted .pull {
+  --fader: url('/keys/fader-white.webp');
+}
+html:not(.parted) .menu a {
+  outline-color: transparent;
+}
 .parted :is(.bar, main, .desk) {
   will-change: transform;
 }
@@ -1316,7 +1339,7 @@ html:not(.gl) .wires li::before {
 }
 .patches button {
   display: grid;
-  grid-template-columns: 1.15fr 1.4fr 4.5em;
+  grid-template-columns: 1.15fr 1.4fr 6em;
   gap: 18px;
   align-items: center;
   width: 100%;
@@ -1336,21 +1359,43 @@ html:not(.gl) .wires li::before {
   font-size: 16px;
   line-height: 1.3;
 }
+/* the whole row is the button, and it has a key of the panel at its end */
 .ps {
-  font-weight: 700;
-  text-align: right;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  font-weight: 750;
 }
-.patches [aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
-  padding: 8px 14px;
-}
-.patches [aria-pressed='true'] .two::after {
-  mix-blend-mode: normal;
+.ps::before,
+.ps::after {
+  content: '';
+  position: absolute;
   z-index: -1;
+  inset: -8px;
+  border: 28px solid transparent;
+  border-image: url('/keys/key-white.webp') 64 fill stretch;
 }
-.patches [aria-pressed='true'] .two {
-  z-index: 0;
+.ps::after {
+  border-image-source: url('/keys/key-white-down.webp');
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.patches [aria-pressed='true'] .ps::after {
+  border-image-source: url('/keys/key-red-down.webp');
+}
+.patches :is(button:active, [aria-pressed='true']) .ps::after {
+  opacity: 1;
+  transition-duration: 0s;
+}
+/* the patch that sounds is in tune with itself */
+.patches :is(button:hover, [aria-pressed='true']) .pn {
+  --dx: 0px;
+  --dy: 0px;
+}
+.sheet .col > .small {
+  margin-top: 18px;
 }
 table {
   width: 100%;
@@ -1372,6 +1417,7 @@ th {
   border-top: var(--rule);
   padding-top: 22px;
   margin-top: 0 !important;
+  max-width: none !important;
 }
 
 .order .col {
@@ -1401,11 +1447,49 @@ legend {
   font-weight: 400 !important;
   cursor: pointer;
 }
+/* a hole in the black plate and the red dot that should have filled it */
 .opt input {
-  width: 22px;
-  height: 22px;
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
   margin: 1px 0 0;
-  accent-color: var(--ink);
+  border: var(--rule);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.opt input[type='checkbox'] {
+  border-radius: 5px;
+}
+.opt input::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: var(--red);
+  mix-blend-mode: multiply;
+  transform: translate(-16px, 0) scale(0.4);
+  opacity: 0;
+  transition:
+    transform 0.14s ease-in,
+    opacity 0.1s;
+}
+.opt input[type='checkbox']::before {
+  border-radius: 2px;
+}
+.opt input:checked::before {
+  transform: translate(2.5px, 1px);
+  opacity: 1;
+  transition:
+    transform 0.26s var(--snap),
+    opacity 0.08s;
+}
+.opt:active input {
+  background: rgb(19 19 20 / 0.14);
+}
+.opt input:disabled {
+  opacity: 0.45;
 }
 .opt small {
   display: block;
@@ -1436,7 +1520,16 @@ input[type='email'] {
   border: var(--rule);
   border-radius: 0;
   background: var(--paper);
-  font-size: 17px;
+  font-size: 18px;
+}
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 44px;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23131314' stroke-width='2.4'/%3E%3C/svg%3E")
+    calc(100% - 15px) 50% no-repeat;
+  cursor: pointer;
 }
 input[aria-invalid='true'] {
   border-color: #c4260d;
@@ -1478,6 +1571,9 @@ summary {
   align-items: center;
   cursor: pointer;
   text-decoration: underline;
+}
+.whole {
+  white-space: nowrap;
 }
 .done h2 {
   margin: 28px 0 16px;
@@ -1562,6 +1658,18 @@ summary {
   }
   40% {
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band,
+  .apart h2 .two,
+  .apart h2 .two::after,
+  .wires li::before,
+  .btn > .two,
+  .btn .two::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -1838,7 +1946,7 @@ summary {
     margin-top: var(--bar);
   }
   .patches button {
-    grid-template-columns: 1fr 4.5em;
+    grid-template-columns: 1fr 5.6em;
     gap: 2px 12px;
   }
   .pd {

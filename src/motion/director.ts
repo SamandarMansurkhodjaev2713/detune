@@ -30,6 +30,15 @@ const ENLARGE = 0.003;
 const PART = 0.8;
 /** Sections where the model is seen from the player's side and can be worked by hand. */
 const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero', 'patches']);
+/**
+ * When the words of a section come while the camera travels to it and when they go while it leaves, parts of
+ * the way. A sheet along the bottom may stay long, so that no part of the scroll is without words.
+ */
+const WORDS: Partial<Record<ShotName, [number, number]>> = {
+  sequence: [0.3, 0.8],
+  apart: [0.84, 0.13],
+  back: [0.16, 0.42],
+};
 const ease = (dt: number, tau: number): number => 1 - Math.exp(-dt / tau);
 
 /** Turns the scroll position and the instrument into one frame. */
@@ -72,6 +81,7 @@ export class Director {
   private readonly rows = $$('.bar, .desk');
   private readonly foot = $('.foot');
   private readonly wires = $$('.wires li');
+  private hung: string[] = [];
   /** From the bottom of the window to the line where the socket names stand. */
   private floor = 0;
   private dirty = true;
@@ -137,6 +147,7 @@ export class Director {
     }
     this.stage?.resize();
     this.css = this.laid = '';
+    this.hung = [];
     this.touch();
   }
 
@@ -377,7 +388,7 @@ export class Director {
     for (const p of this.parts) {
       const last = at.a === at.b;
       // words that lie on the bare paper wait until the instrument has made room for them
-      const [come, go] = p.name === 'apart' ? [0.74, 0.12] : [0.3, 0.42];
+      const [come, go] = WORDS[p.name] ?? [0.3, 0.42];
       const on = p === at.a ? last || at.k < go : p === at.b && at.k > come;
       // names on lines need a camera that has almost arrived
       const set = p === at.a ? last || at.k < 0.05 : p === at.b && at.k > 0.93;
@@ -412,7 +423,10 @@ export class Director {
     this.wires.forEach((el, i) => {
       const q = stage.point(0.132 - i * 0.04, 0.0065, -0.0885);
       const deep = tall.matches ? 0 : (i % 2) * 34;
-      el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+      const at = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+      if (at === this.hung[i]) return;
+      this.hung[i] = at;
+      el.style.transform = at;
       el.style.setProperty('--long', `${Math.max(12, y - q.y + deep).toFixed(1)}px`);
     });
   }
