@@ -7,15 +7,18 @@ const FAST = 9;
 
 /**
  * The first screen is printed in front of the visitor: the line drawing is there at once, a roller lays the
- * black plate over it, then the red one
- * slides over it, misses, and beats slower and slower until it is seven cents away. The last frame is the
- * page itself. Any action plays the rest at once.
+ * black plate over it, then the red one slides over it, misses, and beats slower and slower until it is seven
+ * cents away. The last frame is the page itself. Any action plays the rest at once.
  */
 export function intro(director: Director): { ready: () => void } {
   const root = document.documentElement;
   const whole = root.classList.contains('tuning') && scrollY < 10;
   const first = firstTime('intro');
-  if (calm.matches || !document.querySelector('.hero')) return { ready: () => undefined };
+  if (calm.matches) return { ready: () => undefined };
+  if (!document.querySelector('.hero')) {
+    if (document.querySelector('.draft')) director.roll = 0;
+    return { ready: () => lay(director) };
+  }
   if (!whole || !first) {
     root.classList.remove('tuning');
     settle(director);
@@ -69,6 +72,28 @@ export function intro(director: Director): { ready: () => void } {
     return !over;
   });
   return { ready: start };
+}
+
+/** Beside a list: one pass of the roller turns the line drawing into the instrument. */
+function lay(director: Director): void {
+  const lines = document.querySelector<HTMLElement>('.draft');
+  if (!lines || !document.documentElement.classList.contains('gl')) return;
+  lines.classList.add('rolling');
+  document.documentElement.classList.add('rolling');
+  let time = 0;
+  loop.add((dt) => {
+    if (time > 1) return false;
+    time += dt / 0.5;
+    const r = Math.min(1, time);
+    director.roll = time > 1 ? 1 : 1 - (1 - r) ** 2;
+    lines.style.clipPath = `inset(0 0 0 ${(director.roll * 100).toFixed(1)}%)`;
+    if (time > 1) {
+      lines.classList.remove('rolling');
+      document.documentElement.classList.remove('rolling');
+    }
+    director.stir();
+    return true;
+  });
 }
 
 /** Coming back in the same visit: the plates only nudge into place. */

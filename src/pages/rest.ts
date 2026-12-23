@@ -1,9 +1,10 @@
 import { PATCHES } from '../audio/patches';
+import { draft } from './draft';
 import { type Ctx, esc, foot, link, orderButton, panel, still, two } from './parts';
 
 export const sound = (c: Ctx): string => {
   const t = c.t.sound;
-  return `<main id="main" class="sheet" data-shot="patches">${panel(c)}<div class="col">
+  return `<main id="main" class="sheet" data-shot="patches">${draft('patches')}${panel(c)}<div class="col">
 <h1>${two(t.title)}</h1><p class="lead">${t.body}</p>
 <ol class="patches">${PATCHES.map((p) => {
     const [name = '', what = ''] = t.list[p.id] ?? [];
@@ -13,7 +14,7 @@ export const sound = (c: Ctx): string => {
 
 export const specs = (c: Ctx): string => {
   const t = c.t.specs;
-  return `<main id="main" class="sheet" data-shot="specs"><div class="col"><h1>${t.title}</h1><p class="lead">${t.body}</p>
+  return `<main id="main" class="sheet" data-shot="specs">${draft('specs')}<div class="col"><h1>${t.title}</h1><p class="lead">${t.body}</p>
 <table><tbody>${t.rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>
 <p class="lead price">${t.price}</p><p>${orderButton(c)}</p></div>${foot(c)}</main>`;
 };
@@ -22,7 +23,7 @@ export const order = (c: Ctx): string => {
   const t = c.t.order;
   const radio = (name: string, value: string, label: string, note = ''): string =>
     `<label class="opt"><input type="radio" name="${name}" value="${value}"><span><b>${label}</b>${note ? `<small data-note="${value}">${note}</small>` : ''}</span></label>`;
-  return `<main id="main" class="sheet order" data-shot="order"><div class="col">${still(c, 'order', t.still)}
+  return `<main id="main" class="sheet order" data-shot="order">${draft('order')}<div class="col">${still(c, 'order', t.still)}
 <h1>${two(t.title)}</h1>
 <form novalidate id="order"><fieldset><legend>${t.batch}</legend>${radio('batch', '1', t.one, t.oneNote)}${radio('batch', '2', t.two, t.twoNote)}<p class="gone" role="status"></p></fieldset>
 <div class="b1"><fieldset><legend>${t.sides}</legend><div class="three">${(['walnut', 'ash', 'black'] as const).map((s) => radio('side', s, t.side[s])).join('')}</div></fieldset>

@@ -562,6 +562,32 @@ html:not(.js) .draft {
   width: calc(0.42 * var(--m));
   transform: translate(-50%, -50%);
 }
+/* beside a list: the same numbers the camera of that page has, so the lines lie where the model will */
+.draft.far {
+  --w: var(--w-w);
+  --h: var(--w-h);
+  --sx: var(--w-sx);
+  --sy: var(--w-sy);
+  --az: var(--w-az);
+  --el: var(--w-el);
+  --rise: var(--w-up);
+  --m: min(100lvh / var(--h), 100vw / var(--w));
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  visibility: visible;
+}
+.draft.far svg {
+  left: calc(50% + var(--sx) * 100vw);
+  top: calc(50% + var(--sy) * 100lvh);
+  /* half the window over the tangent of half the angle of the lens, 24 degrees */
+  transform: translate(-50%, -50%) perspective(calc(100lvh * 2.3523)) rotateX(var(--el))
+    rotateZ(var(--az)) translateZ(calc(var(--rise) * var(--m)));
+}
+.gl .draft.far:not(.rolling),
+.nogl .order .draft {
+  visibility: hidden;
+}
 .draft [stroke] > * {
   vector-effect: non-scaling-stroke;
   stroke-width: 2px;
@@ -608,6 +634,8 @@ html:not(.js) .draft {
 .tuning:not(.inked) .word .two::after {
   visibility: hidden;
 }
+
+.rolling #stage,
 .tuning #stage {
   transition: none;
 }
@@ -1802,6 +1830,15 @@ summary {
     --m: min(100lvh / 0.186, 100vw / 0.086) * 1.069;
     --z: 0.05;
   }
+  .draft.far {
+    --w: var(--t-w);
+    --h: var(--t-h);
+    --sx: var(--t-sx);
+    --sy: var(--t-sy);
+    --az: var(--t-az);
+    --el: var(--t-el);
+    --rise: var(--t-up);
+  }
   .band {
     padding: 16px var(--pad) 18px;
   }
@@ -1940,6 +1977,14 @@ summary {
     border: 0;
     border-top: var(--rule);
     min-height: 0;
+  }
+  .three {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .three .opt {
+    gap: 8px;
   }
   .nogl .sheet .col,
   .nogl .order .col {

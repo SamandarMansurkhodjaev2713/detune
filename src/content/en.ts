@@ -186,7 +186,7 @@ export const en = {
     total: 'Total',
     now: 'Deposit today',
     email: 'Email',
-    bad: 'We need an email to tell you when it ships, for example name@mail.com.',
+    bad: 'We need an email to tell you when it ships, for example name@example.com.',
     pay: (sum: string) => `Pay the ${sum} deposit`,
     notify: 'Tell me when batch two opens',
     wait: 'Sending',
@@ -207,7 +207,7 @@ export const en = {
   },
   lost: {
     title: 'Out of tune',
-    body: 'This page doesn’t exist. You asked for 404 and the nearest note is 440, so the two of them beat 36 times a second.',
+    body: 'This page doesn’t exist. You asked for 404 and a tuning fork gives 440, so the two of them beat 36 times a second.',
     hear: 'Hear it',
     back: 'Back to A',
   },

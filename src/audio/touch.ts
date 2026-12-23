@@ -45,16 +45,14 @@ export function touch(kind: 'down' | 'up' | 'notch'): void {
 export function touches(): void {
   const key = (e: Event): boolean =>
     e.target instanceof Element && e.target.closest('.btn:not(.hold), [data-step]') !== null;
+  let held = false;
   addEventListener('pointerdown', (e) => {
-    if (!key(e)) return;
-    touch('down');
-    addEventListener(
-      'pointerup',
-      () => {
-        touch('up');
-      },
-      { once: true },
-    );
+    held = key(e);
+    if (held) touch('down');
+  });
+  addEventListener('pointerup', () => {
+    if (held) touch('up');
+    held = false;
   });
   addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && key(e)) touch('down');

@@ -23,7 +23,9 @@ const open = async (path, width, height) => {
   });
   const page = await context.newPage();
   await page.goto(HOME + path);
-  await page.waitForTimeout(4500);
+  // the model has arrived and the roller has passed
+  await page.waitForSelector('html.gl', { state: 'attached', timeout: 60_000 });
+  await page.waitForTimeout(3000);
   return page;
 };
 const at = async (page, y) => {
@@ -75,7 +77,7 @@ const home = await open('', 1440, 900);
 const frames = [];
 for (const y of [0, 0.85, 1.6, 3.6, 5.6, 8, 11.3, 13.4, 15.2]) frames.push(await at(home, y));
 await save('docs/media/cover.jpg', [frames[0]], 1, 1440, 'jpeg');
-const bare = '.bar,.desk,main,.echo{visibility:hidden!important}';
+const bare = '.bar,.desk,main,main *,.echo{visibility:hidden!important}';
 await home.addStyleTag({ content: bare });
 await save('public/stills/play.webp', [await at(home, 1.6)], 1, 1440, 'webp');
 await save('public/stills/apart.webp', [await at(home, 11.3)], 1, 1440, 'webp');
