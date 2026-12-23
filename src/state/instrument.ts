@@ -1,12 +1,4 @@
-import {
-  clamp,
-  type Knob,
-  KNOBS,
-  type Panel,
-  snap,
-  START,
-  START_STEPS,
-} from './params';
+import { clamp, type Knob, KNOBS, type Panel, snap, START, START_STEPS } from './params';
 import { keep, recall } from './store';
 
 type Listener = () => void;

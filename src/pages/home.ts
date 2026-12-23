@@ -1,0 +1,62 @@
+import { type Ctx, esc, foot, orderButton, panel, still, two } from './parts';
+
+const range = (id: string, label: string): string =>
+  `<label class="fader" for="e-${id}"><span>${label}</span><output id="o-${id}"></output><input id="e-${id}" data-knob="${id}" type="range" min="0" max="100" step="1"></label>`;
+
+/** Letters of very different widths, the way one word is squeezed and stretched by a detuned press. */
+const WORD = [62, 74, 100, 150, 122, 80];
+
+export function home(c: Ctx): string {
+  const t = c.t;
+  const k = t.play.knobs;
+  return `<main id="main">
+<section class="hero" data-shot="hero">
+<div class="grating" aria-hidden="true"></div>
+<h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
+<div class="intro" aria-hidden="true"><i></i><i></i><p>${t.hero.tuning} <b>440.0</b> ${t.units.hz}</p></div>
+<div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div>
+</section>
+
+<section class="play" data-shot="play">
+${panel(c)}
+<div class="pin"><div class="card"><h2>${two(t.play.title)}</h2><p>${t.play.body}</p><p class="wide-only">${t.play.keys} ${t.play.drag}</p></div>${still(c, 'play', t.play.still)}</div>
+</section>
+
+<section class="filter" data-shot="filter"><div class="pin"><div class="side">
+<h2 class="cut"><span>${t.filter.title}</span></h2>
+<p>${t.filter.body}</p>
+<svg class="bars" viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="${t.filter.axis}"></svg>
+<div class="faders">${range('cutoff', k.cutoff)}${range('resonance', k.resonance)}</div></div></div>
+</section>
+
+<section class="envelope" data-shot="envelope"><div class="pin">
+<div class="say"><h2>${two(t.envelope.title)}</h2><p>${t.envelope.body}</p></div>
+<svg class="shape" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="sb"/><path class="sa"/><path class="sl"/></svg>
+<div class="base"><div class="faders four">${(['attack', 'decay', 'sustain', 'release'] as const).map((id) => range(id, k[id])).join('')}</div></div></div>
+</section>
+
+<section class="sequence" data-shot="sequence"><div class="pin"><div class="row"><h2>${two(t.sequence.title)}</h2><p>${t.sequence.body}</p>
+<button class="btn run2" type="button" aria-pressed="false" data-run="${t.desk.run}" data-stop="${t.desk.stop}">${two(t.desk.run)}</button></div>
+<div class="grid" role="group" aria-label="${t.play.steps}">${Array.from({ length: 16 }, (_, i) => `<button type="button" data-step="${i}" aria-pressed="false" aria-label="${t.play.step(i + 1)}">${i + 1}</button>`).join('')}</div></div>
+</section>
+
+<section class="apart" data-shot="apart"><div class="pin">
+<div class="say"><h2>${two(t.apart.title)}</h2><p>${t.apart.body}</p></div>
+<div class="traces"><p class="tr sum"><span>${t.apart.sum}</span><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></p>
+<p class="tr va"><span>${t.apart.a}</span><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></p>
+<p class="tr vb"><span>${t.apart.b}</span><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></p>
+<p class="src" data-live="${esc(t.apart.live)}" data-model="${esc(t.apart.model)}">${t.apart.model}</p></div>
+${still(c, 'apart', t.apart.still)}</div>
+</section>
+
+<section class="back" data-shot="back"><div class="pin"><div class="row"><h2>${two(t.back.title)}</h2>
+<ul>${t.back.list.map((x) => `<li>${x}</li>`).join('')}</ul><p>${t.back.body}</p></div>${still(c, 'back', t.back.still)}</div>
+</section>
+
+<section class="zero" data-shot="zero"><div class="pin"><div class="card"><h2>${two(t.zero.title)}</h2>
+<p class="z-ask">${t.zero.body}</p><p class="z-done" role="status"></p>
+<p class="acts"><button class="btn to0" type="button">${two(t.zero.to0)}</button><button class="btn to7" type="button">${two(t.zero.to7)}</button></p>
+<p class="z-batch">${t.zero.batch}</p><p class="acts">${orderButton(c)}</p></div></div>
+</section>
+${foot(c)}</main>`;
+}

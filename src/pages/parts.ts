@@ -1,0 +1,101 @@
+import type { Copy } from '../content/en';
+import { KNOBS } from '../state/params';
+
+export const PAGES = ['home', 'sound', 'specs', 'order', 'lost'] as const;
+export type Page = (typeof PAGES)[number];
+export const PATHS: Record<Page, string> = {
+  home: '',
+  sound: 'sound/',
+  specs: 'specs/',
+  order: 'order/',
+  lost: '404.html',
+};
+export const esc = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** Everything important is printed twice; the second plate is decoration and stays out of the text. */
+export const two = (text: string, tag = 'span', cls = '', attrs = ''): string =>
+  `<${tag} class="two ${cls}" data-t="${esc(text)}" ${attrs}>${esc(text)}</${tag}>`;
+
+export interface Ctx {
+  t: Copy;
+  page: Page;
+  /** Way back to the site root from this file. */
+  root: string;
+  /** Way to this language's root. */
+  base: string;
+}
+export const link = (c: Ctx, to: Page): string => c.base + PATHS[to] || './';
+
+export const orderButton = (c: Ctx): string =>
+  `<a class="btn" href="${link(c, 'order')}">${two(c.t.preorder)}</a>`;
+
+export const still = (c: Ctx, name: string, alt: string): string =>
+  `<img class="still still-${name}" src="${c.root}stills/${name}.webp" alt="${esc(alt)}" width="1440" height="900" loading="lazy" decoding="async">`;
+
+export function head(c: Ctx): string {
+  const { t, page, root } = c;
+  const en = root + PATHS[page];
+  const ru = `${root}ru/${page === 'lost' ? '404.html' : PATHS[page]}`;
+  // A first visit with a Russian browser goes to the Russian page. A link followed inside the site,
+  // or any earlier visit, leaves the address alone.
+  const go =
+    t.lang === 'en'
+      ? `if(!s&&!r&&/^ru\\b/i.test(navigator.language))location.replace(${JSON.stringify(ru || './')}+location.hash);`
+      : '';
+  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1')}catch(e){}${go}})()</script>
+<title>${esc(t.titles[page])}</title><meta name="description" content="${esc(t.description)}">
+<meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website">
+<meta name="theme-color" content="#f7f7f6"><meta name="color-scheme" content="light">
+<link rel="icon" href="${root}icon.svg" type="image/svg+xml">
+${page === 'lost' ? '<meta name="robots" content="noindex">' : `<link rel="alternate" vite-ignore hreflang="en" href="${en || './'}"><link rel="alternate" vite-ignore hreflang="ru" href="${ru}">`}
+<link rel="preload" href="${root}fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+${t.lang === 'ru' ? `<link rel="preload" href="${root}fonts/flex-c.woff2" as="font" type="font/woff2" crossorigin>` : ''}
+<link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
+}
+
+export function bar(c: Ctx): string {
+  const { t, page, root } = c;
+  const twin =
+    t.lang === 'en'
+      ? `${root}ru/${page === 'lost' ? '404.html' : PATHS[page]}`
+      : root + PATHS[page] || './';
+  return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
+<header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
+${page === 'order' ? '' : orderButton(c)}
+<a class="cell" href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.other}">${t.otherShort}</a>
+<button class="cell menu-open" type="button" aria-haspopup="dialog" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
+<dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(
+    ['home', 'sound', 'specs', 'order'] as const
+  )
+    .map(
+      (p) =>
+        `<a href="${link(c, p)}"${p === page ? ' aria-current="page"' : ''}>${two(t.nav[p])}</a>`,
+    )
+    .join('')}</nav><button class="btn menu-shut" type="button">${two(t.close)}</button></dialog>`;
+}
+
+export const desk = (c: Ctx): string => {
+  const d = c.t.desk;
+  return `<aside class="desk" aria-label="${d.label}"><button class="hold" type="button">${two(d.hold)}</button>
+<button class="run" type="button" aria-pressed="false" data-run="${d.run}" data-stop="${d.stop}">${d.run}</button>
+<p class="read"><b class="r-c">${d.cents(7)}</b><span class="r-b"></span></p>
+<label class="pull"><span class="vh">${c.t.play.knobs.detune}</span><input id="detune" type="range" min="0" max="50" step="1" value="7"></label></aside>`;
+};
+
+export const foot = (c: Ctx): string =>
+  `<footer class="foot"><p>${c.t.foot.spec}<br>${c.t.foot.note}</p><nav aria-label="${c.t.menu}, 2">${(
+    ['home', 'sound', 'specs', 'order'] as const
+  )
+    .map((p) => `<a href="${link(c, p)}">${c.t.nav[p]}</a>`)
+    .join('')}</nav></footer>`;
+
+/** Every control of the front panel. Over the model they are transparent; without it they are the panel. */
+export const panel = (c: Ctx): string => {
+  const t = c.t;
+  const k = t.play.knobs;
+  return `<div class="panel" role="group" aria-label="${t.play.panel}">
+<div class="knobs">${KNOBS.map((id) => `<div class="ctl" role="slider" tabindex="0" data-ctl="${id}" aria-label="${esc(k[id])}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>${k[id]}</span><output></output></div>`).join('')}</div>
+<div class="keys" role="group" aria-label="${t.play.steps}">${Array.from({ length: 16 }, (_, i) => `<button type="button" data-step="${i}" aria-pressed="false" aria-label="${t.play.step(i + 1)}">${i + 1}</button>`).join('')}</div></div>`;
+};

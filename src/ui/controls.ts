@@ -1,0 +1,139 @@
+import { player } from '../audio/player';
+import { d1 } from '../state/instrument';
+import { SPOTS } from '../state/layout';
+import { type Knob, KNOBS, START, STOPS } from '../state/params';
+import { $, $$, t } from './dom';
+import { hint } from './hint';
+import { valueText } from './values';
+
+const isKnob = (s: string | undefined): s is Knob => KNOBS.includes(s as Knob);
+const wrap = (a: number): number => ((((a + 180) % 360) + 360) % 360) - 180;
+
+/** Knobs and keys as real sliders and buttons. Where they sit is decided by the camera, not here. */
+export function controls(): void {
+  for (const el of $$('[data-ctl]')) {
+    const id = el.dataset.ctl;
+    if (isKnob(id)) knob(el, id);
+  }
+  for (const b of $$<HTMLButtonElement>('[data-step]'))
+    b.addEventListener('click', () => {
+      d1.press(Number(b.dataset.step));
+    });
+  for (const r of $$<HTMLInputElement>('[data-knob]')) {
+    const id = r.dataset.knob;
+    if (isKnob(id))
+      r.addEventListener('input', () => {
+        d1.turn(id, r.valueAsNumber / 100);
+      });
+  }
+  d1.subscribe(show);
+  show();
+}
+
+let shown = '';
+function show(): void {
+  const key = JSON.stringify([d1.panel, d1.steps]);
+  if (key === shown) return;
+  shown = key;
+  for (const el of $$('[data-ctl]')) {
+    const id = el.dataset.ctl;
+    if (!isKnob(id)) continue;
+    const text = valueText(id, d1.panel);
+    el.setAttribute('aria-valuenow', String(Math.round(d1.panel[id] * 100)));
+    el.setAttribute('aria-valuetext', text);
+    el.style.setProperty('--v', d1.panel[id].toFixed(3));
+    const o = $('output', el);
+    if (o) o.textContent = text;
+  }
+  for (const r of $$<HTMLInputElement>('[data-knob]')) {
+    const id = r.dataset.knob;
+    if (!isKnob(id)) continue;
+    r.value = String(Math.round(d1.panel[id] * 100));
+    const text = valueText(id, d1.panel);
+    r.setAttribute('aria-valuetext', text);
+    const o = $(`#o-${id}`);
+    if (o) o.textContent = text;
+  }
+  for (const b of $$('[data-step]'))
+    b.setAttribute('aria-pressed', String(d1.steps[Number(b.dataset.step)] ?? false));
+}
+
+function knob(el: HTMLElement, id: Knob): void {
+  const span = SPOTS.find((s) => s.id === id)?.span ?? 270;
+  const big = id === 'detune';
+  let last: { x: number; y: number; a: number } | null = null;
+  let raw = 0;
+  let wait = 0;
+  let asleep = false;
+  const angleAt = (e: PointerEvent): number => {
+    const b = el.getBoundingClientRect();
+    const y = e.clientY - b.top - b.height / 2;
+    return (Math.atan2(y, e.clientX - b.left - b.width / 2) * 180) / Math.PI;
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    el.setPointerCapture(e.pointerId);
+    el.focus({ preventScroll: true });
+    el.dataset.held = '';
+    last = { x: e.clientX, y: e.clientY, a: angleAt(e) };
+    raw = d1.panel[id];
+    if (!big || d1.running || player.patch) return;
+    // a finger may be about to scroll, so the note waits a moment to see which it is
+    if (e.pointerType === 'mouse') player.hold();
+    else if (player.awake)
+      wait = window.setTimeout(() => {
+        player.hold();
+      }, 110);
+    else asleep = true;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const a = angleAt(e);
+    const dx = e.clientX - last.x;
+    const dy = e.clientY - last.y;
+    if (e.pointerType !== 'mouse') raw += dx / Math.max(150, innerWidth * (big ? 0.8 : 0.5));
+    else if (big) raw += wrap(a - last.a) / span;
+    else raw += (dx - dy) / 190;
+    raw = Math.min(1, Math.max(0, raw));
+    last = { x: e.clientX, y: e.clientY, a };
+    d1.turn(id, raw);
+  });
+  const end = (e: PointerEvent): void => {
+    if (!last) return;
+    last = null;
+    delete el.dataset.held;
+    clearTimeout(wait);
+    if (!big) return;
+    player.release();
+    // browsers let a page make sound only after a finished tap, so the first touch unlocks it
+    if (asleep && e.type === 'pointerup' && player.wake()) hint(t.desk.unlocked);
+    asleep = false;
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+  el.addEventListener('dblclick', () => {
+    d1.turn(id, START[id]);
+  });
+  el.addEventListener('keydown', (e) => {
+    const n = STOPS[id];
+    const step = n ? 1 / (n - 1) : 0.02;
+    const page = n && n < 10 ? step : 0.1;
+    const by: Record<string, number> = {
+      ArrowUp: step,
+      ArrowRight: step,
+      ArrowDown: -step,
+      ArrowLeft: -step,
+      PageUp: page,
+      PageDown: -page,
+      Home: -2,
+      End: 2,
+    };
+    const d = by[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    d1.turn(id, d1.panel[id] + d);
+  });
+}

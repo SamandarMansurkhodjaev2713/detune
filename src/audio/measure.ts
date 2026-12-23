@@ -76,7 +76,14 @@ function read(name: string, r: { x: Float32Array; edges: number[] }): Reading {
     dc += v;
   }
   for (let i = 0; i < RATE * 0.04; i++) rest = Math.max(rest, Math.abs(x[i] ?? 0));
-  return { name, peak, loud: weigh(x), dc: Math.abs(dc / x.length), click: clicks(x, edges), rest: db(rest) };
+  return {
+    name,
+    peak,
+    loud: weigh(x),
+    dc: Math.abs(dc / x.length),
+    click: clicks(x, edges),
+    rest: db(rest),
+  };
 }
 
 export async function all(): Promise<Reading[]> {
@@ -100,8 +107,24 @@ export async function all(): Promise<Reading[]> {
       return [0.05, 2];
     }).then((r) => void out.push(read(name, r)));
   await hold('hold', {});
-  await hold('hold, everything up', { levelA: 1, levelB: 1, cutoff: 1, resonance: 1, amount: 1, drive: 1, attack: 0, sustain: 1, release: 0 });
-  await hold('hold, resonance on the note', { cutoff: 0.23, resonance: 1, amount: 0, drive: 1, sustain: 1 });
+  await hold('hold, everything up', {
+    levelA: 1,
+    levelB: 1,
+    cutoff: 1,
+    resonance: 1,
+    amount: 1,
+    drive: 1,
+    attack: 0,
+    sustain: 1,
+    release: 0,
+  });
+  await hold('hold, resonance on the note', {
+    cutoff: 0.23,
+    resonance: 1,
+    amount: 0,
+    drive: 1,
+    sustain: 1,
+  });
   out.push(
     read(
       'sequence',
@@ -123,7 +146,17 @@ export async function beatRate(cents: number): Promise<number> {
   const secs = 12;
   const { x } = await render(
     secs,
-    { ...START, waveA: 0, waveB: 0, detune: cents / 50, cutoff: 0.45, amount: 0, drive: 0, attack: 0, sustain: 1 },
+    {
+      ...START,
+      waveA: 0,
+      waveB: 0,
+      detune: cents / 50,
+      cutoff: 0.45,
+      amount: 0,
+      drive: 0,
+      attack: 0,
+      sustain: 1,
+    },
     (e) => {
       e.on({ hz: 440 }, 0.02);
       return [];
@@ -159,7 +192,17 @@ export async function slope(): Promise<number> {
   const level = async (hz: number): Promise<number> => {
     const { x } = await render(
       1,
-      { ...START, waveA: 0, levelB: 0, cutoff: Math.log2(500 / 60) / 8.2, resonance: 0, amount: 0, drive: 0, attack: 0, sustain: 1 },
+      {
+        ...START,
+        waveA: 0,
+        levelB: 0,
+        cutoff: Math.log2(500 / 60) / 8.2,
+        resonance: 0,
+        amount: 0,
+        drive: 0,
+        attack: 0,
+        sustain: 1,
+      },
       (e) => {
         e.on({ hz }, 0.02);
         return [];

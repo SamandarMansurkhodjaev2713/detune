@@ -145,7 +145,10 @@ export class Engine {
     this.swap(this.a, this.gainA, old.waveA, panel.waveA);
     this.swap(this.b, this.gainB, old.waveB, panel.waveB);
     this.apply(0.015, t);
-    if (octave(old.octaveA) !== octave(panel.octaveA) || octave(old.octaveB) !== octave(panel.octaveB))
+    if (
+      octave(old.octaveA) !== octave(panel.octaveA) ||
+      octave(old.octaveB) !== octave(panel.octaveB)
+    )
       this.tune(t, 0.012);
     const last = this.curve.at(-1);
     if (old.sustain !== panel.sustain && last && last.to > 0 && t > last.t)

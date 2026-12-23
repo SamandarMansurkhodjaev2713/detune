@@ -1,0 +1,135 @@
+import type { Side } from '../gl/materials';
+import { calm } from '../motion/loop';
+import { keep, recall } from '../state/store';
+import { $, print, t } from './dom';
+
+const UNIT = 1290;
+const DEPOSIT = 200;
+const SHIP = { eu: 24, uk: 38, us: 64, ot: 89 };
+type Region = keyof typeof SHIP;
+interface Order {
+  batch: '1' | '2';
+  side: Side;
+  qty: string;
+  to: Region;
+}
+const FRESH: Order = { batch: '1', side: 'walnut', qty: '1', to: 'eu' };
+const BATCHES = ['1', '2'] as const;
+const SIDES = ['walnut', 'ash', 'black'] as const;
+const pick = <T extends string>(all: readonly T[], v: unknown, or: T): T =>
+  all.find((x) => x === v) ?? or;
+const clean = (o: Partial<Order>): Order => ({
+  batch: pick(BATCHES, o.batch, '1'),
+  side: pick(SIDES, o.side, 'walnut'),
+  qty: pick(['1', '2'], o.qty, '1'),
+  to: pick(['eu', 'uk', 'us', 'ot'] as const, o.to, 'eu'),
+});
+export const chosenSide = (): Side => clean(recall<Partial<Order>>('order') ?? {}).side;
+
+/** A demo order: it checks, waits, can be refused and can succeed, and sends nothing. */
+export function order(dress: (side: Side) => void): void {
+  const form = $<HTMLFormElement>('#order');
+  const done = $('.done');
+  if (!form || !done) return;
+  const mail = $<HTMLInputElement>('#mail', form);
+  const button = $<HTMLButtonElement>('.big', form);
+  const refuse = $<HTMLInputElement>('.x-dec', form);
+  const sold = $<HTMLInputElement>('.x-sold', form);
+  const say = (s: string, text: string): void => {
+    const e = $(s, form);
+    if (e) e.textContent = text;
+  };
+  const now = (): Order => clean(Object.fromEntries(new FormData(form)) as Partial<Order>);
+  const put = (o: Order): void => {
+    for (const [name, value] of Object.entries(o)) {
+      const f = form.elements.namedItem(name);
+      if (f instanceof RadioNodeList || f instanceof HTMLSelectElement) f.value = value;
+    }
+    bill();
+  };
+  const bill = (): void => {
+    const o = now();
+    const n = Number(o.qty);
+    const one = o.batch === '1';
+    say('[data-s=unit]', t.money(UNIT * n));
+    say('[data-s=delivery]', t.money(SHIP[o.to] * n));
+    say('[data-s=total]', t.money((UNIT + SHIP[o.to]) * n));
+    say('[data-s=now]', t.money(DEPOSIT * n));
+    say('[data-s=note]', t.order.notes[o.to]);
+    $('.b1', form)?.toggleAttribute('hidden', !one);
+    print(button, one ? t.order.pay(t.money(DEPOSIT * n)) : t.order.notify);
+    dress(o.side);
+    keep('order', o);
+  };
+  const error = (text: string): void => {
+    say('#mail-e', text);
+    if (text) mail?.setAttribute('aria-invalid', 'true');
+    else mail?.removeAttribute('aria-invalid');
+  };
+  form.addEventListener('input', (e) => {
+    if (e.target === mail) error('');
+    bill();
+  });
+  sold?.addEventListener('change', () => {
+    const first = $<HTMLInputElement>('[name=batch][value="1"]', form);
+    if (first) first.disabled = sold.checked;
+    say('[data-note="1"]', sold.checked ? t.order.oneGone : t.order.oneNote);
+    say('.gone', sold.checked ? t.order.gone : '');
+    put({ ...now(), batch: sold.checked ? '2' : '1' });
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    say('.pay-e', '');
+    if (button?.getAttribute('aria-busy') === 'true') return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail?.value.trim() ?? '')) {
+      error(t.order.bad);
+      mail?.focus();
+      return;
+    }
+    button?.setAttribute('aria-busy', 'true');
+    print(button, t.order.wait);
+    setTimeout(
+      () => {
+        button?.removeAttribute('aria-busy');
+        bill();
+        const o = now();
+        if (refuse?.checked && o.batch === '1') {
+          refuse.checked = false;
+          say('.pay-e', t.order.declined);
+          button?.focus();
+          return;
+        }
+        finish(o);
+      },
+      calm.matches ? 300 : 1100,
+    );
+  });
+  const finish = (o: Order): void => {
+    const n = Number(o.qty);
+    const to = mail?.value.trim() ?? '';
+    const one = o.batch === '1';
+    const h = $('h2', done);
+    const p = $('p', done);
+    if (h) h.textContent = one ? t.order.done1(n, t.order.side[o.side]) : t.order.done2;
+    if (p)
+      p.textContent = one
+        ? t.order.text1(t.money(DEPOSIT * n), t.money((UNIT + SHIP[o.to] - DEPOSIT) * n), to)
+        : t.order.text2(to);
+    form.hidden = true;
+    done.hidden = false;
+    done.focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const reopen = (): void => {
+    done.hidden = true;
+    form.hidden = false;
+    $<HTMLSelectElement>('#qty', form)?.focus();
+  };
+  $('.d-edit')?.addEventListener('click', reopen);
+  $('.d-new')?.addEventListener('click', () => {
+    if (mail) mail.value = '';
+    put(FRESH);
+    reopen();
+  });
+  put(clean(recall<Partial<Order>>('order') ?? {}));
+}

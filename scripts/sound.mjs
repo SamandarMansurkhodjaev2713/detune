@@ -14,7 +14,10 @@ const r = await page.evaluate(async () => ({
 }));
 await browser.close();
 const target = -20;
-console.log('name                          peak   loud     dc       click   rest   trim to', target);
+console.log(
+  'name                          peak   loud     dc       click   rest   trim to',
+  target,
+);
 for (const q of r.all)
   console.log(
     q.name.padEnd(28),
@@ -25,5 +28,9 @@ for (const q of r.all)
     q.rest.toFixed(0).padStart(6),
     (10 ** ((target - q.loud) / 20)).toFixed(2).padStart(7),
   );
-console.log('beats at 7 and 20 cents, A 440:', r.beats.map((b) => b.toFixed(2)).join(', '), '(expected 1.78, 5.11)');
+console.log(
+  'beats at 7 and 20 cents, A 440:',
+  r.beats.map((b) => b.toFixed(2)).join(', '),
+  '(expected 1.78, 5.11)',
+);
 console.log('filter slope, dB per octave:', r.slope.toFixed(1));

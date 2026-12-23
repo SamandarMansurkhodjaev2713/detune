@@ -1,5 +1,5 @@
 import { d1 } from '../state/instrument';
-import { midiHz } from '../state/params';
+import { midiHz, START } from '../state/params';
 import { Engine } from './engine';
 import { type Patch, RIFF, RIFF_STEP } from './patches';
 
@@ -96,6 +96,17 @@ class Player {
     d1.load(p.panel);
     e.level(p.trim);
     this.start(p.step, (i, t) => patchNote(e, p, i, t));
+  }
+
+  /** Two pitches that were never meant to meet. */
+  wrong(a: number, b: number): void {
+    const e = this.wake();
+    if (!e || !this.ctx) return;
+    this.stopJob();
+    this.held = true;
+    d1.load({ ...START, detune: 0, cutoff: 0.5, amount: 0, sustain: 0.8 });
+    e.on({ hz: b, interval: 12 * Math.log2(a / b) }, this.ctx.currentTime + 0.004);
+    this.mark();
   }
 
   stop(): void {

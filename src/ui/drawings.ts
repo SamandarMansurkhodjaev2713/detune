@@ -1,0 +1,105 @@
+import { player } from '../audio/player';
+import { d1 } from '../state/instrument';
+import { cents, cutoffHz, filterGain, octave } from '../state/params';
+import { $, print } from './dom';
+import { harmonic, HARMONICS, path, type Waves } from './waves';
+
+const NS = 'http://www.w3.org/2000/svg';
+
+/** Drawings that belong to one section each and are redrawn only while it is on screen. */
+export class Drawings {
+  private readonly bars = $<SVGSVGElement>('.bars');
+  private readonly rects: { a: SVGRectElement; b: SVGRectElement }[] = [];
+  private readonly shape = $<SVGSVGElement>('.shape');
+  private readonly cut = $('.cut');
+  private readonly pin = $('.apart .pin');
+  private readonly lines = ['.sum path', '.va path', '.vb path'].map((s) => $<SVGPathElement>(s));
+  private readonly source = $('.src');
+
+  constructor() {
+    for (let i = 0; this.bars && i < HARMONICS; i++) {
+      const [b, a] = ['b', 'a'].map((c) => {
+        const r = document.createElementNS(NS, 'rect');
+        r.setAttribute('class', c);
+        r.setAttribute('width', '9');
+        this.bars?.append(r);
+        return r;
+      });
+      if (a && b) this.rects.push({ a, b });
+    }
+    d1.subscribe(() => {
+      this.still();
+    });
+    this.still();
+  }
+
+  /** Everything that depends only on where the knobs stand. */
+  still(): void {
+    this.filter();
+    this.envelope();
+  }
+
+  private filter(): void {
+    const p = d1.panel;
+    if (!this.bars) return;
+    this.cut?.style.setProperty('--open', (0.34 + p.cutoff * 0.72).toFixed(3));
+    const hz = 220 * 2 ** octave(p.octaveA);
+    const up = 2 ** (octave(p.octaveB) - octave(p.octaveA));
+    this.rects.forEach((r, i) => {
+      const n = i + 1;
+      const tall = (k: number, wave: number, level: number): number => {
+        const v =
+          Math.abs(harmonic(wave, n)) *
+          level *
+          filterGain(n * hz * k, cutoffHz(p.cutoff), p.resonance);
+        return Math.min(200, Math.max(0, 1 + (20 * Math.log10(v + 1e-6)) / 54) * 172);
+      };
+      const set = (el: SVGRectElement, x: number, h: number): void => {
+        el.setAttribute('x', x.toFixed(2));
+        el.setAttribute('y', (200 - h).toFixed(1));
+        el.setAttribute('height', h.toFixed(1));
+      };
+      set(r.a, 4 + i * 19.7, tall(1, p.waveA, p.levelA));
+      // the same number of cents is more hertz the higher the harmonic, so the gap widens to the right
+      set(r.b, 4 + i * 19.7 + (cents(p) / 50) * (1.4 + i * 0.36), tall(up, p.waveB, p.levelB));
+    });
+  }
+
+  private envelope(): void {
+    if (!this.shape) return;
+    const p = d1.panel;
+    const top = 16;
+    const x1 = 8 + p.attack * 150;
+    const x2 = x1 + 24 + p.decay * 200;
+    const s = 1000 - (90 + p.sustain * 520);
+    const x3 = 700;
+    const x4 = x3 + 16 + p.release * 280;
+    const d = `M0 1001C${x1 * 0.35} ${1000 - 700} ${x1 * 0.7} ${top + 30} ${x1} ${top}C${x1 + (x2 - x1) * 0.25} ${s - (s - top) * 0.25} ${x1 + (x2 - x1) * 0.5} ${s} ${x2} ${s}L${x3} ${s}C${x3 + (x4 - x3) * 0.2} ${1000 - (1000 - s) * 0.25} ${x3 + (x4 - x3) * 0.5} 990 ${x4} 1001Z`;
+    for (const c of ['.sa', '.sb']) $(c, this.shape)?.setAttribute('d', d);
+  }
+
+  /** The level of the note that sounds now, drawn across the shape of the note. */
+  level(): void {
+    const line = this.shape && $('.sl', this.shape);
+    if (!line) return;
+    const e = player.engine;
+    const v = e && d1.sounding ? e.value(e.ctx.currentTime) : 0;
+    const s = d1.panel.sustain;
+    const low = 90 + s * 520;
+    const y = v <= s ? (v / Math.max(s, 0.01)) * low : low + ((v - s) / (1.001 - s)) * (984 - low);
+    line.setAttribute('d', v > 0.002 ? `M0 ${1000 - Math.min(984, y)}H1000` : '');
+  }
+
+  signal(w: Waves, show: number): void {
+    this.pin?.style.setProperty('--show', show.toFixed(2));
+    if (show <= 0) return;
+    [w.out, w.a, w.b].forEach((x, i) => this.lines[i]?.setAttribute('d', path(x, 400, 100)));
+    const text = (w.live ? this.source?.dataset.live : this.source?.dataset.model) ?? '';
+    if (this.source && this.source.textContent !== text) print(this.source, text);
+  }
+
+  keys(): void {
+    for (const b of document.querySelectorAll<HTMLElement>('.grid button, .nogl .keys button'))
+      b.toggleAttribute('data-now', Number(b.dataset.step) === d1.now);
+  }
+}

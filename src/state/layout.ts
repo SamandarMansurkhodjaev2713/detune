@@ -11,7 +11,8 @@ export interface Spot {
   /** Degrees from one end of the turn to the other. */
   span: number;
 }
-const span = (id: Knob): number => (id.startsWith('wave') ? 100 : id.startsWith('octave') ? 180 : 270);
+const span = (id: Knob): number =>
+  id.startsWith('wave') ? 100 : id.startsWith('octave') ? 180 : 270;
 export const SPOTS: Spot[] = raw.K.map((k, i) => {
   const id = KNOBS[i] ?? 'detune';
   return { id, x: (k.x - 170) / 1000, z: (k.y - 88) / 1000, r: k.r / 1000, span: span(id) };

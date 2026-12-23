@@ -1,0 +1,208 @@
+/** Where the camera stands. Lengths in metres, angles in degrees; azimuth 0 is the player's side. */
+export interface Shot {
+  at: [number, number, number];
+  az: number;
+  el: number;
+  /** The width and height that must fit in the window at the target. */
+  w: number;
+  h: number;
+  /** Shift of the picture, in parts of the window. */
+  sx: number;
+  sy: number;
+  /** 0 assembled, 1 apart. */
+  apart: number;
+  /** Printed area on the paper: x0, z0, x1, z1. */
+  rect: [number, number, number, number];
+  /** Width of a printed line, 0 is clean paper. */
+  ink: number;
+  /** 0 upright lines, 1 rings, 2 level lines. */
+  mode: number;
+}
+const FAR = 3;
+const base: Shot = {
+  at: [0, 0.015, 0],
+  az: 0,
+  el: 45,
+  w: 0.46,
+  h: 0.3,
+  sx: 0,
+  sy: 0,
+  apart: 0,
+  rect: [-FAR, -FAR, FAR, -0.18],
+  ink: 0.5,
+  mode: 0,
+};
+const s = (o: Partial<Shot>): Shot => ({ ...base, ...o });
+
+export type ShotName =
+  | 'hero'
+  | 'play'
+  | 'filter'
+  | 'envelope'
+  | 'sequence'
+  | 'apart'
+  | 'back'
+  | 'zero'
+  | 'order'
+  | 'patches'
+  | 'specs'
+  | 'lost';
+
+export const WIDE: Record<ShotName, Shot> = {
+  hero: s({ at: [-0.02, 0, -0.123], el: 90, w: 0.36, h: 0.25, rect: [-FAR, -FAR, FAR, -0.163] }),
+  play: s({
+    at: [0, 0.012, 0],
+    az: -21,
+    el: 41,
+    w: 0.5,
+    h: 0.3,
+    sx: 0.09,
+    sy: 0.05,
+    rect: [-0.36, -0.42, 0.62, 0.02],
+  }),
+  filter: s({
+    at: [0.082, 0.03, -0.03],
+    az: 24,
+    el: 27,
+    w: 0.24,
+    h: 0.14,
+    sx: 0.2,
+    sy: 0.12,
+    rect: [-FAR, -FAR, FAR, -0.1],
+    mode: 1,
+  }),
+  envelope: s({
+    at: [0, 0.03, 0.05],
+    el: 58,
+    w: 0.4,
+    h: 0.2,
+    rect: [-FAR, -FAR, FAR, -0.2],
+    mode: 2,
+  }),
+  sequence: s({
+    at: [0, 0.03, 0.05],
+    el: 52,
+    w: 0.39,
+    h: 0.2,
+    sy: -0.13,
+    rect: [-FAR, -FAR, FAR, -0.12],
+    mode: 2,
+  }),
+  apart: s({
+    at: [0, 0.085, 0],
+    az: -29,
+    el: 21,
+    w: 0.62,
+    h: 0.4,
+    sx: 0.17,
+    sy: 0.03,
+    apart: 1,
+    ink: 0,
+  }),
+  back: s({
+    at: [0, 0.012, -0.05],
+    az: 158,
+    el: 19,
+    w: 0.44,
+    h: 0.17,
+    sx: 0.04,
+    sy: -0.09,
+    rect: [-FAR, 0.3, FAR, FAR],
+    ink: 0.5,
+    mode: 0,
+  }),
+  zero: s({ at: [-0.02, 0, -0.135], el: 90, w: 0.36, h: 0.25, rect: [-FAR, -FAR, FAR, -0.115] }),
+  order: s({
+    at: [0, 0.01, 0],
+    az: -26,
+    el: 34,
+    w: 0.5,
+    h: 0.4,
+    sx: -0.24,
+    rect: [-0.5, -0.5, 0.3, -0.05],
+    mode: 0,
+  }),
+  patches: s({
+    at: [0, 0.01, 0],
+    az: 0,
+    el: 66,
+    w: 0.44,
+    h: 0.4,
+    sx: 0.23,
+    rect: [-FAR, -FAR, FAR, -0.2],
+  }),
+  specs: s({ at: [0, 0, 0], el: 90, w: 0.42, h: 0.3, sx: 0.23, ink: 0 }),
+  lost: s({ at: [0, 0, -1.2], el: 90, w: 0.4, h: 0.25, rect: [-FAR, -FAR, FAR, -0.3] }),
+};
+/** On a phone the instrument stands on its side, so it is as tall as the screen. */
+export const TALL: Record<ShotName, Shot> = {
+  hero: s({ at: [-0.02, 0, -0.078], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.131] }),
+  play: s({
+    at: [0, 0.01, 0],
+    az: -90,
+    el: 66,
+    w: 0.225,
+    h: 0.52,
+    sy: 0.05,
+    rect: [-FAR, -0.3, FAR, -0.135],
+    ink: 0.5,
+    mode: 2,
+  }),
+  filter: s({
+    at: [0.076, 0.03, -0.044],
+    az: 14,
+    el: 34,
+    w: 0.13,
+    h: 0.2,
+    sy: 0.2,
+    rect: [-FAR, -FAR, FAR, -0.1],
+    mode: 1,
+  }),
+  envelope: s({ at: [0, 0.03, 0.03], el: 60, w: 0.4, h: 0.3, sy: -0.2, ink: 0 }),
+  sequence: s({
+    at: [0, 0.02, 0.0],
+    el: 58,
+    w: 0.41,
+    h: 0.3,
+    sy: -0.15,
+    ink: 0,
+    rect: [-FAR, -FAR, FAR, -0.12],
+    mode: 2,
+  }),
+  apart: s({ at: [0, 0.085, 0], az: -32, el: 24, w: 0.5, h: 0.62, sy: 0.12, apart: 1, ink: 0 }),
+  back: s({
+    at: [0, 0.012, -0.06],
+    az: 160,
+    el: 26,
+    w: 0.4,
+    h: 0.3,
+    sy: -0.13,
+    rect: [-FAR, 0.24, FAR, FAR],
+    mode: 0,
+  }),
+  zero: s({ at: [-0.02, 0, -0.085], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.112] }),
+  order: s({
+    at: [0, 0.01, 0],
+    az: -26,
+    el: 36,
+    w: 0.46,
+    h: 0.3,
+    sy: -0.27,
+    rect: [-FAR, -FAR, FAR, -0.12],
+    ink: 0,
+  }),
+  patches: s({ at: [0, 0.01, 0], el: 62, w: 0.42, h: 0.3, sy: -0.27, ink: 0 }),
+  specs: s({ at: [0, 0, 0], el: 90, w: 0.41, h: 0.3, sy: -0.27, ink: 0 }),
+  lost: s({ at: [0, 0, -1.2], el: 90, w: 0.12, h: 0.26, rect: [-FAR, -FAR, FAR, -0.3] }),
+};
+
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+export function mix(a: Shot, b: Shot, k: number): Shot {
+  if (k <= 0) return a;
+  if (k >= 1) return b;
+  const list = <T extends number[]>(x: T, y: T): T => x.map((v, i) => lerp(v, y[i] ?? v, k)) as T;
+  const o = { ...a, at: list(a.at, b.at), rect: list(a.rect, b.rect), mode: a.mode };
+  for (const f of ['az', 'el', 'w', 'h', 'sx', 'sy', 'apart', 'ink'] as const)
+    o[f] = lerp(a[f], b[f], k);
+  return o;
+}
