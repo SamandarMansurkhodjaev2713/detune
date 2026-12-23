@@ -38,7 +38,7 @@ html {
   background: var(--paper);
   color: var(--ink);
   font:
-    500 clamp(18px, 1.36vw, 25px) / 1.42 Anybody,
+    500 clamp(18px, 1.5vw, 28px) / 1.42 Anybody,
     Arial,
     sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -86,7 +86,7 @@ h2 {
   text-wrap: balance;
 }
 .small {
-  font-size: 16px;
+  font-size: clamp(17px, 1.25vw, 22px);
 }
 p {
   text-wrap: pretty;
@@ -287,14 +287,10 @@ h2.two {
   --cap: url('/keys/key-red.webp');
   --cap-down: url('/keys/key-red-down.webp');
 }
-.go > .two {
-  --k: 0.28;
-  isolation: isolate;
-}
-.go > .two::after {
-  z-index: -1;
-  color: #fff;
-  mix-blend-mode: normal;
+/* red on red would only dirty the letters, so on a red key there is one plate and it is black */
+.go > .two::after,
+.btn:is([aria-pressed='true'], [data-on]) > .two::after {
+  opacity: 0;
 }
 .btn .two::after,
 .menu a .two::after,
@@ -476,7 +472,8 @@ main > section {
   height: 260vh;
 }
 .filter {
-  height: 200vh;
+  height: 300vh;
+  margin-top: -100vh;
 }
 .envelope {
   height: 190vh;
@@ -484,7 +481,7 @@ main > section {
 .envelope .pin {
   z-index: 3;
 }
-/* these three lie under their neighbours for a screen at both ends, so that their words can come and go
+/* these lie under their neighbours for a screen at both ends, so that their words can come and go
    in place while the camera travels; motion/director.ts counts without the overlap */
 .sequence,
 .back {
@@ -496,7 +493,8 @@ main > section {
   margin: -100vh 0;
 }
 .zero {
-  height: calc(170vh + var(--foot, 182px));
+  height: calc(270vh + var(--foot, 182px));
+  margin-top: -100vh;
 }
 .zero ~ .foot {
   margin-top: calc(var(--foot, 182px) * -1);
@@ -533,9 +531,9 @@ html:not(.js) .still,
 /* the line plate, laid over the place where the camera will show the model: see hero in gl/shots.ts */
 .draft {
   /* pixels in a metre, with the panel a little nearer to the eye than the paper */
-  --m: min(100lvh / 0.29, 100vw / 0.4) * 1.0465;
+  --m: min(100lvh / 0.284, 100vw / 0.4) * 1.0465;
   --x: 0;
-  --z: 0.0781;
+  --z: 0.0784;
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
@@ -629,6 +627,18 @@ html:not(.js) .draft {
 }
 .under .more {
   max-width: 34em;
+  font-size: clamp(17px, 1.36vw, 25px);
+}
+/* a wide window: the short line keeps to one row and the rest is for the long one, which then takes two */
+@media (min-aspect-ratio: 3/2) {
+  .under {
+    grid-template-columns: max-content minmax(0, 36em);
+    justify-content: space-between;
+    gap: 48px;
+  }
+  .under .more {
+    max-width: none;
+  }
 }
 /* before the roller comes there is one black word on clean paper */
 .tuning .grating,
@@ -938,6 +948,23 @@ html:not(.nogl) .ctl output {
     transform 0.26s cubic-bezier(0.6, 0, 0.9, 0.5),
     visibility 0s 0.26s;
 }
+/* the sheet of the filter comes from the side it stands at, the last card from the other */
+.gl .side,
+.gl .zero .card {
+  transform: translateX(-102%);
+  visibility: hidden;
+  transition:
+    transform 0.26s cubic-bezier(0.6, 0, 0.9, 0.5),
+    visibility 0s 0.26s;
+}
+.gl .zero .card {
+  transform: translateX(102%);
+}
+.gl .on :is(.side, .card) {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
 .gl .on .band {
   transform: none;
   visibility: visible;
@@ -1024,7 +1051,7 @@ html:not(.nogl) .ctl output {
 }
 .src {
   margin-top: 8px;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .back .row {
@@ -1125,7 +1152,7 @@ html:not(.gl) .wires li::before {
   padding: 28px var(--pad) calc(28px + var(--desk) + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: var(--rule);
-  font-size: 16px;
+  font-size: 17px;
 }
 .foot nav {
   display: flex;
@@ -1269,8 +1296,7 @@ html:not(.gl) .wires li::before {
   --cap: url('/keys/key-white.webp');
 }
 .parted .go > .two::after {
-  color: var(--red);
-  mix-blend-mode: multiply;
+  opacity: 1;
 }
 .parted .pull {
   --fader: url('/keys/fader-white.webp');
@@ -1389,7 +1415,7 @@ html:not(.parted) .menu a {
   line-height: 1.1;
 }
 .pd {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
 }
 /* the whole row is the button, and it has a key of the panel at its end */
@@ -1526,7 +1552,7 @@ legend {
 }
 .opt small {
   display: block;
-  font-size: 16px;
+  font-size: 17px;
 }
 .opt:has(:disabled) {
   text-decoration: line-through;
@@ -1695,6 +1721,8 @@ summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .side,
+  .zero .card,
   .band,
   .apart h2 .two,
   .apart h2 .two::after,
@@ -1712,7 +1740,7 @@ summary {
     --bar: 52px;
   }
   html {
-    font-size: 17px;
+    font-size: 18px;
   }
   .play .card {
     padding: 16px var(--pad);
@@ -1732,7 +1760,17 @@ summary {
     height: calc(100% - var(--bar) - var(--desk) - 91px - 1vh);
   }
   .zero .card {
-    padding: 16px var(--pad) 16px 20px;
+    width: 380px;
+    padding: 14px 18px 14px 20px;
+  }
+  .zero .card h2 {
+    font-size: 28px;
+  }
+  .zero .acts {
+    gap: 8px;
+  }
+  .zero .z-batch {
+    display: none;
   }
   .zero .card p {
     margin-top: 8px;
@@ -1874,7 +1912,7 @@ summary {
   }
   .play .card p {
     margin-top: 6px;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.32;
   }
   .side {
@@ -1959,6 +1997,13 @@ summary {
   .wires span {
     writing-mode: vertical-rl;
     line-height: 1.1;
+  }
+  .gl .side,
+  .gl .zero .card {
+    transform: translateY(-104%);
+  }
+  .gl .on :is(.side, .card) {
+    transform: none;
   }
   .zero .card {
     top: calc(var(--bar) - 2px);

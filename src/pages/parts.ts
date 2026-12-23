@@ -52,7 +52,7 @@ export function head(c: Ctx): string {
 ${page === 'lost' ? '<meta name="robots" content="noindex">' : `<link rel="alternate" vite-ignore hreflang="en" href="${en || './'}"><link rel="alternate" vite-ignore hreflang="ru" href="${ru}">`}
 <link rel="preload" href="${root}fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 ${t.lang === 'ru' ? `<link rel="preload" href="${root}fonts/flex-c.woff2" as="font" type="font/woff2" crossorigin>` : ''}
-${['key-white', 'key-red', 'fader-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}
+${['key-white', 'key-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}<link rel="preload" href="${root}keys/fader-red.webp" as="image" media="(min-aspect-ratio: 4/5) and (min-width: 761px)">
 <link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
 }
 
@@ -66,7 +66,7 @@ export function bar(c: Ctx): string {
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
 ${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
 <a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.otherShort}, ${t.other}">${t.otherShort}</a>
-<button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
+<button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" aria-label="${t.menu}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
 <dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(
     ['home', 'sound', 'specs', 'order'] as const
   )

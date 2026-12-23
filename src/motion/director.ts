@@ -35,6 +35,9 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
  * the way. A sheet along the bottom may stay long, so that no part of the scroll is without words.
  */
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
+  // the next sheet pushes this one out, so it has no way of its own to leave
+  filter: [0.42, 2],
+  zero: [0.5, 2],
   sequence: [0.3, 0.8],
   apart: [0.84, 0.13],
   back: [0.16, 0.42],
