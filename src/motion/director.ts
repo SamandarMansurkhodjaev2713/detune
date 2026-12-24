@@ -425,11 +425,11 @@ export class Director {
     const stub = tall.matches && !page.matches ? clamp((this.vw / this.high - 0.48) / 0.1) : 0;
     const take = (n: ShotName): Shot =>
       page.matches
-        ? mix(PAGE[n], PAGE[n], 0)
+        ? PAGE[n]
         : tall.matches
           ? mix(TALL[n], SHORT[n], stub)
-          : mix((low.matches ? LOW : WIDE)[n], WIDE[n], 0);
-    const a = take(at.a.name);
+          : (low.matches ? LOW : WIDE)[n];
+    const a = { ...take(at.a.name) };
     const b = take(at.b.name);
     const hero = at.a.name === 'hero';
     if (hero) {
