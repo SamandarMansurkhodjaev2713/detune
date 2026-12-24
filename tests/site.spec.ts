@@ -225,30 +225,173 @@ test('the menu covers a long page from any place of it', async ({ page }) => {
   await light(page);
   await page.goto('order/');
   await ready(page);
-  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' }));
+  for (const place of [0, 120, 420]) {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), place);
+    await page.locator('.menu-open').click();
+    await expect(page.locator('html')).toHaveClass(/parted/);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const page = document.querySelector('main');
+          const words = document.querySelector('#menu nav');
+          if (!page || !words) return 'nothing';
+          const m = page.getBoundingClientRect();
+          const cut = (/inset\((.*)\)/.exec(getComputedStyle(page).clipPath)?.[1] ?? '0').split(
+            ' ',
+          );
+          const [top = 0, , bottom = 0] = cut.map(parseFloat);
+          // the part of the page that is left, as it stands in the window
+          const n = words.getBoundingClientRect();
+          const x = Math.min(m.right, n.right) - Math.max(m.left, n.left);
+          const y = Math.min(m.bottom - bottom, n.bottom) - Math.max(m.top + top, n.top);
+          return x > 4 && y > 4 ? `${Math.round(x)} by ${Math.round(y)}` : '';
+        }),
+      )
+      .toBe('');
+    // and nothing of the page is left beside it
+    for (const part of ['main', '.bar']) await expect(page.locator(part)).toHaveCSS('opacity', '0');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/parted/);
+    for (const part of ['main', '.bar']) await expect(page.locator(part)).toHaveCSS('opacity', '1');
+  }
+});
+
+/** What a finger in the middle of this would really touch: itself, or the thing that lies over it. */
+const touched = (page: Page, what: string): Promise<string> =>
+  page.evaluate((what) => {
+    const el = document.querySelector(what);
+    if (!el?.checkVisibility({ visibilityProperty: true })) return 'out of sight';
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return top && el.contains(top) ? 'itself' : (top?.className.toString() ?? 'nothing');
+  }, what);
+
+test('the last screen: the top row and the knob work, and there is a way out', async ({ page }) => {
+  await light(page);
+  await page.goto('./');
+  await ready(page);
+  const end = (): Promise<void> => page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  const word = page.locator('.tuned');
+  await end();
+  await expect(word).toHaveCount(1);
+  await expect(word).toHaveCSS('pointer-events', 'none');
+  await expect(page.locator('.to0')).toBeHidden();
+  // nothing lies over what can be pressed, and what is out of sight is not in the way
+  for (const what of [
+    '.bar .btn.go',
+    '.menu-open',
+    '[data-sound]',
+    '.out',
+    '.panel [data-ctl=detune]',
+  ])
+    await expect.poll(() => touched(page, what)).toBe('itself');
+  await page.locator('.out').click();
+  await expect(word).toHaveCount(0, { timeout: 3000 });
+  await expect(page.locator('.out')).toBeHidden();
+  for (const what of ['.to0', '.to7', '.zero .btn.go'])
+    await expect.poll(() => touched(page, what)).toBe('itself');
+  // once more by its key, and the menu opens over it
+  await page.locator('.to0').click();
+  await expect(word).toHaveCount(1);
   await page.locator('.menu-open').click();
-  await expect(page.locator('html')).toHaveClass(/parted/);
-  await page.waitForTimeout(1600);
-  const over = await page.evaluate(() => {
-    const page = document.querySelector('main');
-    const words = document.querySelector('#menu nav');
-    if (!page || !words) return ['nothing'];
-    const m = page.getBoundingClientRect();
-    const [top = 0, , bottom = 0] = (
-      /inset\((.*)\)/.exec(getComputedStyle(page).clipPath)?.[1] ?? '0'
-    )
-      .split(' ')
-      .map(parseFloat);
-    // the part of the page that is left, as it stands in the window
-    const part = { l: m.left, r: m.right, t: m.top + top, b: m.bottom - bottom };
-    const n = words.getBoundingClientRect();
-    const [x, y] = [
-      Math.min(part.r, n.right) - Math.max(part.l, n.left),
-      Math.min(part.b, n.bottom) - Math.max(part.t, n.top),
-    ];
-    return x > 4 && y > 4 ? [`${Math.round(x)} by ${Math.round(y)}`] : [];
+  await expect(page.locator('#menu nav')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(word).toHaveCount(0);
+  await expect(page.locator('main')).toHaveCSS('opacity', '1');
+  // and once more, straight to the order
+  await page.locator('.to0').click();
+  await expect(word).toHaveCount(1);
+  await page.locator('.bar .btn.go').click();
+  await expect(page).toHaveURL(/order\/$/);
+});
+
+test('no address breaks while the language changes, on any page', async ({ page }) => {
+  await light(page);
+  const lost: string[] = [];
+  page.on('response', (r) => void (r.status() >= 400 && lost.push(`${r.status()} ${r.url()}`)));
+  page.on('requestfailed', (r) => {
+    if (!/ABORTED|cancelled/i.test(r.failure()?.errorText ?? '')) lost.push(r.url());
   });
-  expect(over).toEqual([]);
+  for (const path of ['./', 'sound/', 'specs/', 'order/']) {
+    await page.goto(path);
+    await ready(page);
+    const all = (): Promise<string[]> =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('main img, main source')].map(
+          (e) =>
+            new URL(e.getAttribute('srcset') ?? e.getAttribute('src') ?? '', location.href).href,
+        ),
+      );
+    const pictures = await all();
+    for (const lang of ['ru', 'en']) {
+      await page.locator('.bar [data-lang]').click();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('html')).not.toHaveClass(/retune/);
+      expect(await all()).toEqual(pictures);
+    }
+  }
+  // a window of another shape asks for the other picture, from the new address too
+  await page.goto('./');
+  await ready(page);
+  await page.locator('.bar [data-lang]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await page.setViewportSize(
+    wide(page) ? { width: 420, height: 800 } : { width: 1000, height: 640 },
+  );
+  await page.waitForTimeout(500);
+  expect(lost).toEqual([]);
+});
+
+test('at the end of the list no line stands half under the top row', async ({ page }) => {
+  await light(page);
+  await page.goto('sound/');
+  await ready(page);
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const row = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+        return [...document.querySelectorAll('[data-patch]')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.top < row - 2 && r.bottom > row + 2;
+          })
+          .map((e) => e.getAttribute('data-patch'));
+      }),
+    )
+    .toEqual([]);
+});
+
+test('on an upright window the lower half is never bare paper', async ({ page }) => {
+  test.skip(wide(page) && test.info().project.name !== 'chromium');
+  if (wide(page)) await page.setViewportSize({ width: 390, height: 844 });
+  await light(page);
+  await page.goto('ru/');
+  await ready(page);
+  const bare = await page.evaluate(async () => {
+    const out: string[] = [];
+    const low = document.querySelector('.desk')?.getBoundingClientRect().top ?? innerHeight;
+    const end = document.documentElement.scrollHeight - innerHeight;
+    const words = [...document.querySelectorAll('main :is(h2, p, label, output, .wires span)')];
+    for (let y = innerHeight; y < end; y += innerHeight * 0.15) {
+      scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 420));
+      if (document.querySelector('.tuned')) break;
+      const seen = words.some((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.bottom < innerHeight / 2 || r.top > low - 8) return false;
+        let dim = 1;
+        for (let e: Element | null = el; e; e = e.parentElement)
+          dim *= Number(getComputedStyle(e).opacity);
+        return dim > 0.5 && el.checkVisibility({ visibilityProperty: true });
+      });
+      if (!seen) out.push(`${Math.round((100 * y) / end)}%`);
+    }
+    return out;
+  });
+  expect(bare).toEqual([]);
 });
 
 test('a graphics card that is taken away and given back', async ({ page }) => {
@@ -330,8 +473,14 @@ test('the order: a mistake, a refusal, a success', async ({ page }) => {
   await page.locator('.bar .btn').click();
   await expect(page).toHaveURL(/order\/$/);
   const pay = page.locator('.big');
+  const high = (): Promise<number> =>
+    pay.evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  await page.waitForTimeout(600);
+  const before = await high();
   await pay.click();
   await expect(page.locator('#mail-e')).toContainText('The email is empty');
+  // the complaint has its own place: the button is where it was
+  expect(await high()).toBe(before);
   await expect(page.locator('#mail')).toBeFocused();
   await page.keyboard.type('ada@');
   await pay.click();

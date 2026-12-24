@@ -82,7 +82,7 @@ loop.add(() => {
 
 // taken once: the address of the page changes together with its language
 const base = new URL(root.dataset.root || './', document.baseURI).href;
-/** Not during the opening and not during a frame: on a slow machine the noise takes a tenth of a second. */
+/** Not during the opening and not during a frame: on a slow machine this takes a tenth of a second. */
 const spare = (): void => {
   if ('requestIdleCallback' in window) requestIdleCallback(() => warm(), { timeout: 3000 });
   else setTimeout(warm, 600);
@@ -97,5 +97,5 @@ const start = async (): Promise<void> => {
   });
 };
 void opening.over.then(spare);
-if (document.readyState === 'complete') setTimeout(() => void start(), 60);
-else addEventListener('load', () => setTimeout(() => void start(), 60));
+// after the first paint, and not one picture later
+requestAnimationFrame(() => setTimeout(() => void start()));

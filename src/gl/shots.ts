@@ -150,7 +150,15 @@ export const WIDE: Record<ShotName, Shot> = {
   specs: s({ at: [0, 0, 0], az: -90, el: 90, w: 0.42, h: 0.5, sx: 0.27, ink: 0 }),
   lost: s({ at: [0, 0, -1.2], el: 90, w: 0.4, h: 0.25, rect: [-FAR, -FAR, FAR, -0.3] }),
   /** Zero: straight above the big knob, which is the middle of everything. */
-  tuned: s({ at: [-0.02, 0, -0.018], el: 90, w: 0.2, h: 0.172, rect: [-FAR, -FAR, FAR, -0.1402] }),
+  // the top row stays, so the knob stands in the middle of what is left under it and the name
+  tuned: s({
+    at: [-0.02, 0, -0.018],
+    el: 90,
+    w: 0.2,
+    h: 0.176,
+    sy: 0.036,
+    rect: [-FAR, -FAR, FAR, -0.1402],
+  }),
 };
 /** On a phone the instrument stands on its side, so it is as tall as the screen. */
 export const TALL: Record<ShotName, Shot> = {
@@ -249,6 +257,7 @@ export const LOW: Record<ShotName, Shot> = {
   // the line drawing in the style sheet stands by the same number
   hero: s({ ...WIDE.hero, at: [0, 0, -0.096], rect: [-FAR, -FAR, FAR, -0.1578] }),
   zero: s({ ...WIDE.zero, w: 0.79, sx: -0.228 }),
+  tuned: s({ ...WIDE.tuned, h: 0.194, sy: 0.064 }),
   apart: s({ ...WIDE.apart, sx: 0.205 }),
 };
 /** An upright tablet: wide enough for the back wall to lie level, with every name under its socket. */

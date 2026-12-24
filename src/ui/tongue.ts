@@ -4,7 +4,7 @@ import { en } from '../content/en';
 import { ru } from '../content/ru';
 import { calm, loop } from '../motion/loop';
 import { d1 } from '../state/instrument';
-import { $, speak, t } from './dom';
+import { $, $$, speak, t } from './dom';
 import { claim } from './mine';
 
 const HALF = 380;
@@ -29,6 +29,9 @@ export function tongue(director: Director): void {
   const icon = $<HTMLLinkElement>('link[rel=icon]');
   if (icon) icon.setAttribute('href', icon.href);
   // so are the pictures of the styles that came inside the page: the same sheet as a file knows its own folder
+  for (const i of $$<HTMLImageElement>('main img')) i.setAttribute('src', i.src);
+  for (const s of $$<HTMLSourceElement>('main source'))
+    s.srcset = new URL(s.srcset, location.href).href;
   const inside = $<HTMLStyleElement>('style[data-from]');
   let sheet: Promise<unknown> | undefined;
   const outside = (): Promise<unknown> =>
@@ -162,7 +165,8 @@ function compare(
   for (const { name, value } of b.attributes) {
     if (OWN.test(name)) continue;
     // addresses are written relative to the page they came from
-    const v = name === 'href' && !value.startsWith('#') ? new URL(value, url).href : value;
+    const place = name === 'srcset' || (name === 'href' && !value.startsWith('#'));
+    const v = place ? new URL(value, url).href : value;
     if (a.getAttribute(name) !== v)
       names.push(() => {
         a.setAttribute(name, v);

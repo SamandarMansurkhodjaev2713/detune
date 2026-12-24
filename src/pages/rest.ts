@@ -31,7 +31,7 @@ export const order = (c: Ctx): string => {
 <p><label for="to">${t.to}</label><select id="to" name="to">${(['eu', 'uk', 'us', 'ot'] as const).map((r) => `<option value="${r}">${t.regions[r]}</option>`).join('')}</select></p></div>
 <dl class="sum"><div><dt>${t.unit}</dt><dd data-s="unit"></dd></div><div><dt>${t.delivery}</dt><dd data-s="delivery"></dd></div><div><dt>${t.total}</dt><dd data-s="total"></dd></div><div class="now"><dt>${t.now}</dt><dd data-s="now"></dd></div></dl>
 <p class="small" data-s="note"></p></div>
-<p class="mail"><label for="mail">${t.email}</label><input id="mail" name="mail" type="email" autocomplete="email" inputmode="email" aria-describedby="mail-e"><span class="err" id="mail-e" role="alert"></span></p>
+<p class="mail"><label for="mail">${t.email}</label><input id="mail" name="mail" type="email" autocomplete="email" inputmode="email" aria-describedby="mail-e mail-l"><span class="says"><span class="err" id="mail-e" role="alert"></span><small id="mail-l">${t.like}</small></span></p>
 <p class="err pay-e" role="alert"></p>
 <p class="demo">${t.demo}</p><button class="btn go big" type="submit">${two(t.pay(c.t.money(200)))}</button>
 <details><summary>${t.controls}</summary><label class="opt"><input type="checkbox" class="x-dec"><span>${t.decline}</span></label><label class="opt"><input type="checkbox" class="x-sold"><span>${t.sellout}</span></label></details></form>

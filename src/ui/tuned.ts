@@ -23,7 +23,8 @@ export function tunedWord(
   // the letters of the page are told where their plates lie, these listen to the word
   for (const l of copy.children) l.removeAttribute('style');
   box.append(copy);
-  document.body.append(box);
+  // beside the body, not in it: a change of language walks through the body of two pages side by side
+  document.documentElement.append(box);
   box.animate(
     [
       { opacity: there ? 1 : 0, offset: 0 },
@@ -58,6 +59,7 @@ export function tunedWord(
   }
   const wide =
     tee && last ? (innerWidth - 2 * EDGE) / (last.right + 0.015 * size * k - tee.left) : 1;
+  const bar = $('.bar')?.offsetHeight ?? 0;
   let moves: { l: HTMLElement; to: string; a: Animation }[] = [];
   /** The letters grow and come to the middle of the window, over the knob. */
   const grow = (): typeof moves =>
@@ -66,7 +68,7 @@ export function tunedWord(
       if (!r || !first || !tee) return [];
       const height = Math.min(innerHeight * 0.44, innerWidth * 0.66);
       const high = height / tall;
-      const up = (innerHeight - height) / 2 - r.top - top * high;
+      const up = (innerHeight + bar - height) / 2 - r.top - top * high;
       const to =
         i < 2
           ? `translate(${((first.left - tee.left) * 1.25) / k}px, ${up}px) scaleY(${high})`
@@ -100,7 +102,6 @@ export function tunedWord(
     },
     // `there` when the page still stands where the word was taken from; otherwise it only fades
     shut: (ms, there) => {
-      box.style.pointerEvents = 'none';
       if (there && up > 1)
         copy.animate(lift.reverse(), {
           duration: ms * 0.7,
@@ -124,7 +125,9 @@ export function tunedWord(
           fill: 'forwards',
         },
       );
-      void out.finished.then(() => {
+      // an animation in a page that is not drawn does not end, and the word must not stay for that
+      const late = new Promise((done) => setTimeout(done, ms + 200));
+      void Promise.race([out.finished, late]).then(() => {
         word.style.visibility = '';
         box.remove();
       });

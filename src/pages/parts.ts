@@ -53,7 +53,7 @@ ${page === 'lost' ? '<meta name="robots" content="noindex">' : `<link rel="alter
 <link rel="preload" href="${root}fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 ${t.lang === 'ru' ? `<link rel="preload" href="${root}fonts/flex-c.woff2" as="font" type="font/woff2" crossorigin>` : ''}
 ${['key-white', 'key-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}<link rel="preload" href="${root}keys/fader-red.webp" as="image" media="(min-aspect-ratio: 4/5) and (min-width: 761px)">
-<link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
+<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href]:not([data-lang])"},"eagerness":"moderate"}]}</script><link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
 }
 
 /** Two of them pass each other in the switch of the sound: four periods, one is always out of sight. */

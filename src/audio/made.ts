@@ -46,10 +46,44 @@ export function room(rate: number): AudioBuffer {
   return b;
 }
 
+/**
+ * Chrome opens the sound card for the first page that asks, and that holds the page for a quarter of a second.
+ * A tenth of a second of silence, played muted, opens it before anybody has pressed anything.
+ */
+function open(): void {
+  const n = 4800;
+  const file = new DataView(new ArrayBuffer(44 + n));
+  const say = (at: number, text: string): void => {
+    for (let i = 0; i < text.length; i++) file.setUint8(at + i, text.charCodeAt(i));
+  };
+  say(0, 'RIFF');
+  file.setUint32(4, 36 + n, true);
+  say(8, 'WAVEfmt ');
+  file.setUint32(16, 16, true);
+  file.setUint16(20, 1, true);
+  file.setUint16(22, 1, true);
+  file.setUint32(24, RATE, true);
+  file.setUint32(28, RATE, true);
+  file.setUint16(32, 1, true);
+  file.setUint16(34, 8, true);
+  say(36, 'data');
+  file.setUint32(40, n, true);
+  for (let i = 44; i < file.byteLength; i++) file.setUint8(i, 128);
+  const url = URL.createObjectURL(new Blob([file], { type: 'audio/wav' }));
+  const quiet = new Audio(url);
+  quiet.muted = true;
+  // not before the end: the browser reads the file twice
+  quiet.onended = () => {
+    URL.revokeObjectURL(url);
+  };
+  void quiet.play().catch(() => undefined);
+}
+
 /** Called when the page has nothing better to do. */
 export function warm(): void {
   if (!('AudioBuffer' in window)) return;
   hiss();
   room(RATE);
   room(44100);
+  if ('userAgentData' in navigator) open();
 }

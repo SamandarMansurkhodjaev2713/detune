@@ -58,14 +58,18 @@ const WORDS: Partial<Record<ShotName, [number, number]>> = {
   // the first screen has its words from the start and gives them back to the scroll
   hero: [1, 0.3],
   play: [0.46, 0.3],
-  filter: [0.3, 0.3],
+  // it stays until the next sheet is there, or half of an upright window would be bare paper
+  filter: [0.3, 0.45],
   zero: [0.5, 2],
   // a whole sheet: it is laid over the page and taken off again
   envelope: [0.45, 0.3],
-  sequence: [0.3, 0.8],
-  apart: [0.84, 0.13],
-  back: [0.16, 0.42],
+  sequence: [0.3, 0.84],
+  apart: [0.84, 0.16],
+  back: [0.16, 0.5],
 };
+/** On an upright window the sheet of the second section comes from below, clear of the name, so it need not wait. */
+const words = (name: ShotName): [number, number] =>
+  name === 'play' && tall.matches ? [0.3, 0.3] : (WORDS[name] ?? [0.3, 0.42]);
 /** The big knob. */
 const BIG = SPOTS.find((s) => s.id === 'detune') ?? { x: 0, z: 0 };
 /** A jump is longer than this many windows. */
@@ -368,7 +372,7 @@ export class Director {
 
   /** How far the page has come through the time a section has its words, or null when it has none. */
   private way(at: Place, name: string): number | null {
-    const [come, go] = WORDS[name as ShotName] ?? [0.3, 0.42];
+    const [come, go] = words(name as ShotName);
     const part = at.a.name === name ? at.a : at.b.name === name ? at.b : null;
     if (!part || (part === at.a ? at.k > go : at.k < come)) return null;
     const rest = Math.max(0, part.height / this.vh - 1);
@@ -616,7 +620,7 @@ export class Director {
     for (const p of this.parts) {
       const last = at.a === at.b;
       // words that lie on the bare paper wait until the instrument has made room for them
-      const [come, go] = WORDS[p.name] ?? [0.3, 0.42];
+      const [come, go] = words(p.name);
       const on = p === at.a ? last || at.k < go : p === at.b && at.k > come;
       // names on lines need a camera that has almost arrived
       const set = p === at.a ? last || at.k < 0.05 : p === at.b && at.k > 0.93;
@@ -648,11 +652,18 @@ export class Director {
     const page = $('main');
     if (page && Boolean(go) !== this.cropped) {
       this.cropped = Boolean(go);
-      const above = Math.max(0, y - this.head);
-      const below = Math.max(0, this.long - above - this.vh);
+      // on an upright page the text begins under the picture
+      const from = y - this.head;
+      const above = Math.max(0, from);
+      const below = Math.max(0, this.long - from - this.vh);
       page.style.clipPath = go ? `inset(${above}px 0 ${below}px)` : '';
     }
-    for (const el of this.sheets) el.style.transform = go;
+    // the words go all the way: a strip of a form beside the menu would only be in the way of reading it
+    const dim = 1 - smooth((this.parted - 0.3) / 0.45);
+    for (const el of this.sheets) {
+      el.style.transform = go;
+      el.style.opacity = go ? dim.toFixed(3) : '';
+    }
   }
 
   /** Runs a line from every socket down to its name. */
