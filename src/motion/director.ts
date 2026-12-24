@@ -6,6 +6,7 @@ import { beats, cents, clamp, fold, octave } from '../state/params';
 import { $, $$ } from '../ui/dom';
 import type { Drawings } from '../ui/drawings';
 import { Waves } from '../ui/waves';
+import { Guide } from './guide';
 import { Moment } from './moment';
 import { calm, loop, smooth, tall } from './loop';
 
@@ -36,14 +37,17 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
  * the way. A sheet along the bottom may stay long, so that no part of the scroll is without words.
  */
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
-  // the next sheet pushes this one out, so it has no way of its own to leave
   play: [0.55, 0.16],
-  filter: [0.42, 2],
+  filter: [0.42, 0.3],
   zero: [0.5, 2],
-  sequence: [0.3, 0.8],
+  // a whole sheet: it is laid over the page and taken off again
+  envelope: [0.45, 0.3],
+  sequence: [0.5, 0.8],
   apart: [0.84, 0.13],
   back: [0.16, 0.42],
 };
+/** The big knob. */
+const BIG = SPOTS.find((s) => s.id === 'detune') ?? { x: 0, z: 0 };
 const ease = (dt: number, tau: number): number => 1 - Math.exp(-dt / tau);
 
 /** Turns the scroll position and the instrument into one frame. */
@@ -82,6 +86,9 @@ export class Director {
   private stood = cents(d1.panel);
   /** Along the row of keys, metres. */
   private walk = 0;
+  /** Seconds under the sheet of the envelope. */
+  private under = 0;
+  private readonly guide = new Guide();
   private mono = 0;
   private flatFrom = 0;
   private flatUntil = 0;
@@ -123,7 +130,8 @@ export class Director {
     );
     d1.subscribe(() => {
       const c = cents(d1.panel);
-      if (c !== this.stood) this.turnedAt = performance.now();
+      // only on the way down: a knob that leaves zero draws no rings
+      if (c < this.stood) this.turnedAt = performance.now();
       this.stood = c;
       this.touch();
     });
@@ -246,6 +254,7 @@ export class Director {
     const at = this.place(this.eased);
     if (!at) return false;
     this.type(y, quiet, at);
+    if (!quiet && this.stage) this.guide.step((s) => this.way(at, s), dt, this.moment.on);
     const name = at.k < 0.5 ? at.a.name : at.b.name;
     const inside = at.a.name === 'apart';
     const show = inside && at.k < 0.4 ? smooth((at.local - 0.3) / 0.16) : 0;
@@ -255,8 +264,13 @@ export class Director {
     this.draw.keys();
 
     // rings come up from under the knob only while a hand is bringing it to zero
-    const close = this.stage && !quiet && c && now - this.turnedAt < 900 ? clamp((8 - c) / 7) : 0;
+    const close = this.stage && !quiet && c && now - this.turnedAt < 900 ? clamp((5 - c) / 4) : 0;
     const ringing = this.moment.step(dt, close);
+    // words that lie on the bare paper leave before the rings and come back after them
+    document.documentElement.classList.toggle(
+      'ringing',
+      close > 0 || this.moment.on || this.moment.field.cover > 0,
+    );
 
     const busy =
       ringing ||
@@ -274,6 +288,17 @@ export class Director {
     return this.stage ? this.film(this.stage, at, name, show, dt, now, quiet, busy) : busy;
   }
 
+  /** How far the page has come through the time a section has its words, or null when it has none. */
+  private way(at: Place, name: string): number | null {
+    const [come, go] = WORDS[name as ShotName] ?? [0.3, 0.42];
+    const part = at.a.name === name ? at.a : at.b.name === name ? at.b : null;
+    if (!part || (part === at.a ? at.k > go : at.k < come)) return null;
+    const rest = Math.max(0, part.height / this.vh - 1);
+    const past =
+      part === at.a ? 1 - come + at.local * rest + (at.a === at.b ? 0 : at.k) : at.k - come;
+    return clamp(past / (1 - come + rest + (at.a === at.b || name === 'zero' ? 0 : go)));
+  }
+
   /** Two pitches and the beat between them. */
   private voices(dt: number, dy: number, quiet: boolean): number {
     const c = cents(d1.panel);
@@ -286,7 +311,7 @@ export class Director {
     this.idle += dt;
     this.drift = d1.sounding || this.idle < 14 ? 1 : Math.max(0, this.drift - dt / 2);
     const { shown } = fold(beats(d1.hz * 2 ** octave(d1.panel.octaveA), c));
-    if (c && !quiet) this.beat += (Math.max(0.25, shown) + this.rush * 0.05) * dt * this.drift;
+    if (c && !quiet) this.beat += (Math.max(0.25, shown) + this.rush * 0.03) * dt * this.drift;
     else if (c) this.beat = 0.35;
     else {
       const home = Math.round(this.beat);
@@ -346,7 +371,10 @@ export class Director {
     if (quiet) apart = Number(name === 'apart');
     if (this.parts.length === 1 && name !== 'lost' && name !== 'specs' && this.end)
       shot.az += (this.eased / this.end) * 16;
-    if (at.a.name === 'apart') shot.az += (at.local - 0.5) * 26 * (1 - k);
+    if (at.a.name === 'apart') {
+      shot.az += (at.local - 0.5) * (tall.matches ? 58 : 44) * (1 - k);
+      shot.el += (0.5 - at.local) * (tall.matches ? 16 : 14) * (1 - k);
+    }
     // whole, the instrument is low and near; the picture steps back only as the layers rise
     const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
     shot.at[1] -= (tall.matches ? 0.115 : 0.062) * whole;
@@ -354,18 +382,19 @@ export class Director {
     shot.h -= 0.08 * whole;
     if (at.a.name === 'back' && !quiet) shot.az += (at.local - 0.5) * 18 * (1 - k);
     // no two stops of the scroll show the same picture
-    if (at.a.name === 'play' && !quiet) shot.az += at.local * 13 * (1 - k);
+    if (at.a.name === 'play' && !quiet) {
+      shot.az += at.local * (tall.matches ? 13 : 30) * (1 - k);
+      if (!tall.matches) shot.el -= at.local * 9 * (1 - k);
+    }
     if (at.a.name === 'sequence' && !tall.matches && !quiet)
-      shot.az += (0.5 - at.local) * 16 * (1 - k);
-    if (tall.matches) this.along(shot, at, k, dt);
+      shot.az += (0.5 - at.local) * 38 * (1 - k);
+    if (tall.matches && !quiet) this.walks(shot, at, k, dt);
     const v = this.moment.view;
     if (v) Object.assign(shot, mix(shot, set.tuned, v));
     // the rings are the only print on the sheet then
     shot.ink *= 1 - v;
 
-    // between two sections the plates pass each other once
-    const cross = quiet ? 0 : 4 * k * (1 - k) * 0.012;
-    const up = quiet ? 0 : this.lag * 0.0007;
+    const up = quiet ? 0 : this.lag * 0.0004;
     const wide = tall.matches ? 0 : this.parted * PART;
     const high = tall.matches ? this.parted * PART : 0;
     const p = d1.panel;
@@ -380,7 +409,7 @@ export class Director {
       detune: (this.detune + this.rush) * ENLARGE,
       beat: this.beat % 1000,
       black: [-wide, high],
-      red: [wide + cross + this.red.x, -high - up - this.red.y],
+      red: [wide + this.red.x, -high - up - this.red.y],
       roll: this.roll,
       mono: name === 'specs' ? 1 : this.mono,
       cut: 0.12 + p.cutoff * 1.02,
@@ -394,13 +423,43 @@ export class Director {
     if (quiet && this.cutTo !== name) this.fade(name);
     const awake = busy || turning || settling;
     const sharpening = stage.settle(awake, dt);
+    // under the sheet of the envelope there is nothing to see
+    this.under = this.parts.some((q) => q.on && q.name === 'envelope') ? this.under + dt : 0;
+    const alone = !this.parted && !this.partedTo && this.roll >= 1 && !this.moment.on;
+    if (this.under > 0.7 && alone && !quiet) {
+      this.dirty ||= turning;
+      return awake || sharpening;
+    }
     stage.draw(f, turning || this.dirty || apart > 0.1);
     this.dirty = false;
     this.pace(stage, dt, now);
     return awake || sharpening;
   }
 
-  /** On a phone the camera walks along the row of keys: with the scroll, or with the key that sounds. */
+  /** A phone shows less at a time, so there the camera walks: no two stops of the scroll are alike. */
+  private walks(shot: Shot, at: Place, k: number, dt: number): void {
+    this.along(shot, at, k, dt);
+    if (at.a.name === 'play') {
+      // from the whole instrument to its big knob
+      const near = smooth(at.local) * (1 - k);
+      shot.at[0] += (BIG.x - shot.at[0]) * near;
+      shot.at[2] += (BIG.z - shot.at[2]) * near * 0.6;
+      shot.w -= 0.1 * near;
+      shot.h -= 0.25 * near;
+    }
+    // along the back wall from the first socket to the last
+    if (at.a.name === 'back') shot.at[0] += (0.058 - 0.094 * at.local) * (1 - k);
+    else if (at.b.name === 'back') shot.at[0] += 0.058 * k;
+    if (at.a !== at.b || !this.foot) return;
+    // the foot of the page pushes the last sheet up, and the instrument makes room
+    const foot = this.foot.offsetHeight;
+    const up = clamp((this.eased - this.end + foot) / foot);
+    shot.w += 0.13 * up;
+    shot.h += 0.3 * up;
+    shot.sy -= 0.265 * up;
+  }
+
+  /** The camera walks along the row of keys: with the scroll, or with the key that sounds. */
   private along(shot: Shot, at: Place, k: number, dt: number): void {
     const near = at.a.name === 'sequence' ? 1 - k : at.b.name === 'sequence' ? k : 0;
     if (!near) return;

@@ -12,7 +12,7 @@ Two oscillators, a soft clipper, a four-pole low-pass filter (two 12 dB stages),
 
 ## Zero
 
-While a hand brings the red knob down the beat slows from one a second to none. At zero whatever was sounding is let go within a tenth of a second and for a second and a half there is nothing. Then both oscillators sound at the same pitch and the filter opens and shuts over them once. The envelope of this note is the curve that sends the wave through the lines on the page, so sound and picture cannot drift apart. Without sound switched on the same thing happens in silence.
+While a hand brings the red knob down the beat slows from one a second to none. At zero whatever was sounding is let go within a tenth of a second and for a second and a half there is nothing. Then both oscillators sound at the same pitch, four beats 0.6 s apart, and the filter opens and shuts with each. The envelope of this note is the curve that sends the waves through the lines on the page, so sound and picture cannot drift apart. Without sound switched on the same thing happens in silence.
 
 ## The thing itself
 
@@ -40,6 +40,6 @@ Keys of the page and of the panel land with a short plastic click, switches fall
 | hold, everything up         | −24.4        | 0.107 | −4.0      |
 | hold, resonance on the note | −8.9         | 0.711 | −14.2     |
 | sequence                    | −19.7        | 0.526 | −1.0      |
-| zero, two voices as one     | −23.1        | 0.394 | −90.4     |
+| zero, two voices as one     | −24.3        | 0.354 | −90.9     |
 
 Beats at A 440: 1.78 and 5.11 a second for 7 and 20 cents, the arithmetic says 1.78 and 5.11. Filter slope 23.3 dB per octave. After the last note the level falls to −140 dB.

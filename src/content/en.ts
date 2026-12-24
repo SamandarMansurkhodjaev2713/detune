@@ -43,6 +43,7 @@ export const en = {
   desk: {
     label: 'Sound',
     hold: 'Hold to hear',
+    holdShort: 'Hold',
     run: 'Run',
     stop: 'Stop',
     cents: (n: number) => (n ? `${n} ${n === 1 ? 'cent' : 'cents'}` : '0 cents'),
@@ -103,7 +104,7 @@ export const en = {
   },
   zero: {
     title: 'Now tune it',
-    body: 'Bring the red knob down to zero. The two prints land on each other and the page stops moving.',
+    body: 'Scroll on, or turn the red knob yourself. At zero the two prints meet and two voices become one.',
     done: 'Zero. Two oscillators, one sound.',
     to0: 'Set to 0',
     to7: 'Back to 7',

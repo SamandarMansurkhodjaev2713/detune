@@ -59,10 +59,10 @@ export const WIDE: Record<ShotName, Shot> = {
     at: [0, 0.012, 0],
     az: -21,
     el: 50,
-    w: 0.54,
+    w: 0.575,
     h: 0.3,
-    sx: 0.11,
-    sy: 0.06,
+    sx: 0.125,
+    sy: 0.075,
     rect: [-0.36, -0.42, 0.62, 0.02],
   }),
   filter: s({
@@ -147,8 +147,8 @@ export const WIDE: Record<ShotName, Shot> = {
   }),
   specs: s({ at: [0, 0, 0], az: -90, el: 90, w: 0.42, h: 0.5, sx: 0.27, ink: 0 }),
   lost: s({ at: [0, 0, -1.2], el: 90, w: 0.4, h: 0.25, rect: [-FAR, -FAR, FAR, -0.3] }),
-  /** Zero: straight above the big knob, with room for the name over it. */
-  tuned: s({ at: [-0.02, 0, -0.0435], el: 90, w: 0.2, h: 0.15, rect: [-FAR, -FAR, FAR, -0.1402] }),
+  /** Zero: straight above the big knob, which is the middle of everything. */
+  tuned: s({ at: [-0.02, 0, -0.018], el: 90, w: 0.2, h: 0.172, rect: [-FAR, -FAR, FAR, -0.1402] }),
 };
 /** On a phone the instrument stands on its side, so it is as tall as the screen. */
 export const TALL: Record<ShotName, Shot> = {
@@ -204,20 +204,20 @@ export const TALL: Record<ShotName, Shot> = {
     apart: 1,
     ink: 0,
   }),
-  // the back wall stands upright, so every socket has a line of its own for its name
+  // the back wall stands upright and near, every socket beside its name; the camera walks along, see director.ts
   back: s({
     at: [0, 0.012, -0.088],
-    az: 176,
-    el: 22,
-    w: 0.24,
-    h: 0.5,
-    sx: 0.08,
-    sy: -0.1,
+    az: 177,
+    el: 16,
+    w: 0.142,
+    h: 0.3,
+    sx: 0.12,
+    sy: -0.12,
     ink: 0,
     rect: [-FAR, 0.24, FAR, FAR],
     twist: 90,
   }),
-  zero: s({ at: [-0.02, 0, 0.0156], el: 90, w: 0.1, h: 0.2, rect: [-FAR, -FAR, FAR, -0.093] }),
+  zero: s({ at: [-0.02, 0, 0.0156], el: 90, w: 0.108, h: 0.2, rect: [-FAR, -FAR, FAR, -0.093] }),
   order: s({
     at: [0, 0.01, 0],
     az: -26,
@@ -232,10 +232,10 @@ export const TALL: Record<ShotName, Shot> = {
   specs: s({ at: [0, 0, 0], el: 90, w: 0.41, h: 0.3, sy: -0.27, ink: 0 }),
   lost: s({ at: [0, 0, -1.2], el: 90, w: 0.12, h: 0.26, rect: [-FAR, -FAR, FAR, -0.3] }),
   tuned: s({
-    at: [-0.02, 0, -0.0458],
+    at: [-0.02, 0, -0.018],
     el: 90,
-    w: 0.103,
-    h: 0.223,
+    w: 0.082,
+    h: 0.09,
     rect: [-FAR, -FAR, FAR, -0.1235],
   }),
 };

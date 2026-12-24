@@ -15,20 +15,21 @@
 | Name               | The word from wall to wall, moiré behind it, the red knob rising from below | Hold the knob            |
 | Play               | The instrument from the player's side                                       | Every knob and key works |
 | Filter             | Rings on the paper; the heading loses its top as the filter shuts           | Cutoff, resonance        |
-| Envelope           | The note as one black shape                                                 | Four faders              |
+| Envelope           | The note as one black shape on a sheet laid over the page                   | Four faders              |
 | Sixteen steps      | The row of keys, close                                                      | Press keys while it runs |
 | One circuit, twice | The case opens; a black board and the same board in red                     | Watch A, B and their sum |
 | Seven sockets      | The back, a line from every socket to its name                              | Walk round it            |
 | Now tune it        | Straight down again                                                         | Bring the knob to zero   |
 
-**Zero** is the one event of the site and the visitor makes it. As a hand brings the knob down, rings spread from it over the page and beat slower and slower. At zero they land. The page, the panel and the sound are gone; black rings, a red knob and the word stand still for a second and a half. Then the two voices sound as one: red runs out of the knob to the edges, the wave of the note goes through every line, DE leaves the word and TUNE grows until it stands on the knob. After four seconds the page comes back. A key, a touch or the wheel ends it sooner.
+**Zero** is the one event of the site. As a hand, or the end of the page, brings the knob down, rings spread from it, beat slower and slower and leave nothing of the page but the name. At zero they land. Black rings, a red knob and the word stand still for a second and a half, without a sound. Then the two voices sound as one. Red runs out of the knob to the edges and the knob dissolves in it, DE leaves the word, and TUNE comes to the middle and stays there while the note beats three times more and its waves go through every line. After four seconds the ring closes on the knob and the page is back. A key, a touch or the wheel ends it sooner.
 
 **On a phone** it is staged again, with cameras of its own. The first screen is the knob and nothing else, as wide as the hand. Further on the instrument stands on its side, so it is as tall as the screen. The opened case is a tower, the back wall stands upright and every socket has a level line for its name. Text and picture take turns: one thought per screen. The steps become a grid of large buttons. The menu parts up and down instead of left and right.
 
 ## Decisions
 
 - **Zero got the whole window.** It used to take the red ink away for two seconds, which was right and which nobody noticed. The name of the instrument is a word with its own opposite inside it, and that belongs to the moment when the opposite comes true.
-- **Nothing pulls the visitor to zero.** One line under the knob on a phone, one paragraph at the end of the page. It also happens by itself to anyone who plays with the knob.
+- **The page goes to zero by itself, once.** Left to a button, the strongest moment was one nobody would see. Now the last screen turns the knob while it is scrolled, and whoever takes the knob before that gets there by hand.
+- **The scroll does not stop for it.** The page is not locked. The end of a flick is not taken for a wish to leave; a new turn of the wheel, a touch, a key or a click is.
 - **The detune on paper is about five times the detune in the ear.** At true scale seven cents would be a third of a pixel. The text next to it always gives the true figure, and when a beat is too fast to draw it says how many times slower the picture is.
 - **No depth of field.** A photographer would blur the far edge of an object this size, but the lines of the print have to stay sharp to the horizon or the moiré dies.
 - **The panel print is out of register on purpose.** So is every heading. Labels that have to be read at a small size are printed once.

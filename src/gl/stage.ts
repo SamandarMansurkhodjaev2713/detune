@@ -277,11 +277,6 @@ export class Stage {
     this.plates.draw(this.gl, same);
   }
 
-  /** Where the big knob begins, pixels from the top of the window; known while there are rings. */
-  get knobTop(): number {
-    return this.h - this.plates.knob.y - this.plates.knob.z;
-  }
-
   get cost(): { calls: number; triangles: number; textures: number } {
     const i = this.gl.info;
     return { calls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures };

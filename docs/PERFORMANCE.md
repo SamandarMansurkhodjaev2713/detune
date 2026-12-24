@@ -40,7 +40,7 @@ A real Chrome window on an Apple silicon Mac whose screen runs at 120 Hz. Comput
 | Language       | 8.4            | 17.0           | 241.0   | 0          |
 | The whole page | 8.3            | 10.2           | 18.2    | 0          |
 
-The moment of zero, 1440 × 900 at 60 Hz: half of the frames 16.7, 95 % 16.7, the longest 16.8. Before the picture under the rings was kept, the same seven seconds had half of the frames at 66.7.
+The moment of zero, 1440 × 900 at 60 Hz: half of the frames 16.7, 95 % 16.7, the longest 16.8. Before the picture under the rings was kept, half of the frames took 66.7 on the same machine, though it was busier then.
 
 ## Not measured
 

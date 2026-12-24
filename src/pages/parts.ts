@@ -81,7 +81,7 @@ ${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.
 
 export const desk = (c: Ctx): string => {
   const d = c.t.desk;
-  return `<aside class="desk" aria-label="${d.label}"><button class="btn hold" type="button">${two(d.hold)}</button>
+  return `<aside class="desk" aria-label="${d.label}"><button class="btn hold" type="button">${two(d.hold, 'span', 'wide-only')}${two(d.holdShort, 'span', 'tall-only')}</button>
 <button class="btn run" type="button" aria-pressed="false" data-run="${d.run}" data-stop="${d.stop}">${two(d.run)}</button>
 <p class="read"><b class="r-c">${d.cents(7)}</b><span class="r-b"></span></p>
 <label class="pull"><span class="vh">${c.t.play.knobs.detune}</span><input id="detune" type="range" min="0" max="50" step="1" value="7"></label></aside>`;

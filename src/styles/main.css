@@ -471,15 +471,16 @@ main > section {
   pointer-events: auto;
 }
 .play {
-  height: 420vh;
-  margin: -100vh 0;
-}
-.filter {
   height: 370vh;
   margin: -100vh 0;
 }
+.filter {
+  height: 360vh;
+  margin: -100vh 0;
+}
 .envelope {
-  height: 160vh;
+  height: 340vh;
+  margin: -100vh 0;
 }
 .envelope .pin {
   z-index: 3;
@@ -488,15 +489,15 @@ main > section {
    in place while the camera travels; motion/director.ts counts without the overlap */
 .sequence,
 .back {
-  height: 350vh;
+  height: 340vh;
   margin: -100vh 0;
 }
 .apart {
-  height: 500vh;
+  height: 450vh;
   margin: -100vh 0;
 }
 .zero {
-  height: calc(240vh + var(--foot, 182px));
+  height: calc(330vh + var(--foot, 182px));
   margin-top: -100vh;
 }
 .zero ~ .foot {
@@ -882,6 +883,28 @@ html:not(.nogl) .ctl output {
   left: 42%;
   right: var(--pad);
 }
+/* the sheet is laid over the page from the left like a print, and the note rises on it */
+.gl .envelope .pin {
+  clip-path: inset(0 100% 0 0);
+  visibility: hidden;
+  transition:
+    clip-path 0.32s cubic-bezier(0.6, 0, 0.8, 0.4),
+    visibility 0s 0.32s;
+}
+.gl .envelope.on .pin {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.gl .envelope .shape {
+  transform: scaleY(0.02);
+  transform-origin: 0 100%;
+  transition: transform 0.3s;
+}
+.gl .envelope.on .shape {
+  transform: none;
+  transition: transform 0.8s cubic-bezier(0.2, 1.1, 0.3, 1) 0.12s;
+}
 .envelope h2 {
   font-size: clamp(40px, 6.6vw, 118px);
 }
@@ -1160,8 +1183,15 @@ html:not(.gl) .wires li::before {
   text-align: center;
   font-weight: 700;
 }
-.aim {
-  transition: opacity 0.2s;
+.aim,
+.under,
+.wires,
+.apart .pin {
+  transition: opacity 0.3s;
+}
+.ringing :is(.aim, .under, .wires, .apart .pin) {
+  opacity: 0;
+  transition-duration: 0.1s;
 }
 .aim.gone,
 .tuning .aim {
@@ -1935,6 +1965,13 @@ summary {
   h2,
   .envelope h2 {
     font-size: clamp(32px, 9.5vw, 64px);
+  }
+  .zero {
+    height: 300vh;
+  }
+  /* the foot does not cover the last sheet, it pushes it up */
+  .zero ~ .foot {
+    margin-top: 0;
   }
   .play .card {
     width: auto;

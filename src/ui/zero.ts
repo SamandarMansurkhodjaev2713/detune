@@ -7,6 +7,8 @@ import { cents } from '../state/params';
 import { tunedWord } from './tuned';
 import { $, t } from './dom';
 
+const touched = (e: Event): boolean => e instanceof PointerEvent && e.pointerType === 'touch';
+
 /** When the visitor tunes the voices together the page has a moment of silence. */
 export function zero(director: Director): void {
   const done = $('.z-done');
@@ -62,9 +64,16 @@ export function zero(director: Director): void {
       ),
     );
     let stage = 0;
+    let flick = performance.now();
     const hurry = (e: Event): void => {
       if (e instanceof KeyboardEvent && e.key.startsWith('Arrow')) return;
       if (m.t < 0.25) return;
+      // the end of a flick that brought the page here is not a wish to leave
+      const fresh = e.timeStamp - flick > 260;
+      if (e.type === 'wheel') flick = e.timeStamp;
+      if (e.type === 'wheel' || e.type === 'touchstart' || touched(e)) {
+        if (m.t < HUSH + 0.9 || !fresh) return;
+      }
       m.hurry();
       player.untuned();
     };
@@ -74,7 +83,7 @@ export function zero(director: Director): void {
       if (stage > 2) return false;
       if (stage === 0 && m.t >= HUSH) {
         stage = 1;
-        word?.open(director.stage?.knobTop ?? 0);
+        word?.open();
         navigator.vibrate?.(35);
       }
       if (stage < 2 && (m.t >= LEAVE || !m.on)) {

@@ -1,3 +1,4 @@
+import { BEATS } from '../motion/moment';
 import { $ } from './dom';
 
 /** Pixels between the letters and the edge of the window. */
@@ -7,9 +8,7 @@ const EDGE = 16;
  * The name over the moment of zero. DETUNE stands where the first screen has it, its plates come together,
  * and when the two voices sound as one the DE leaves: what is left is TUNE, from wall to wall.
  */
-export function tunedWord(
-  there: boolean,
-): { open: (floor: number) => void; shut: (ms: number) => void } | null {
+export function tunedWord(there: boolean): { open: () => void; shut: (ms: number) => void } | null {
   const word = $('.hero .word');
   if (!word) return null;
   const box = document.createElement('div');
@@ -56,13 +55,14 @@ export function tunedWord(
   const wide =
     tee && last ? (innerWidth - 2 * EDGE) / (last.right + 0.015 * size * k - tee.left) : 1;
   let moves: { l: HTMLElement; to: string; a: Animation }[] = [];
-  /** The letters grow until they stand on the knob: `floor` is its upper edge. */
-  const grow = (floor: number): typeof moves =>
+  /** The letters grow and come to the middle of the window, over the knob. */
+  const grow = (): typeof moves =>
     letters.flatMap((l, i) => {
       const r = at[i];
       if (!r || !first || !tee) return [];
-      const high = Math.max(1, Math.min(5.5, (floor - 2.5 * EDGE) / tall));
-      const up = EDGE - r.top - top * high;
+      const height = Math.min(innerHeight * 0.44, innerWidth * 0.66);
+      const high = height / tall;
+      const up = (innerHeight - height) / 2 - r.top - top * high;
       const to =
         i < 2
           ? `translate(${((first.left - tee.left) * 1.25) / k}px, ${up}px) scaleY(${high})`
@@ -78,8 +78,18 @@ export function tunedWord(
   // on the first screen the copy stands in for the word itself, so there are never two of them
   if (there) word.style.visibility = 'hidden';
   return {
-    open: (floor) => {
-      moves = grow(floor);
+    open: () => {
+      moves = grow();
+      // the word takes a breath with every beat
+      for (const [at, force] of BEATS)
+        box.animate(
+          [
+            { transform: 'none' },
+            { transform: `scale(${1 + 0.03 * force})`, offset: 0.22 },
+            { transform: 'none' },
+          ],
+          { duration: 760, delay: at * 1000, easing: 'ease-out' },
+        );
     },
     shut: (ms) => {
       for (const { l, to, a } of moves) {
@@ -90,10 +100,15 @@ export function tunedWord(
           fill: 'both',
         });
       }
-      const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: +there }], {
-        duration: ms,
-        fill: 'forwards',
-      });
+      const out = box.animate(
+        there
+          ? [{ opacity: 1 }, { opacity: 1 }]
+          : [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }],
+        {
+          duration: ms,
+          fill: 'forwards',
+        },
+      );
       void out.finished.then(() => {
         word.style.visibility = '';
         box.remove();

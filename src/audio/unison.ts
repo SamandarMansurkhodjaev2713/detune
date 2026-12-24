@@ -1,8 +1,8 @@
-import { HUSH, swell } from '../motion/moment';
+import { BEATS, HUSH, swell } from '../motion/moment';
 
 /**
- * The two voices exactly in tune: one wave twice as tall. A ringing filter climbs through its harmonics and
- * comes down again. Loudness follows the curve that moves the picture. Returns the way to cut it short.
+ * The two voices exactly in tune: one wave twice as tall. A ringing filter climbs through its harmonics with
+ * every beat and comes down again. Loudness follows the curve that moves the picture. Returns the way to cut it short.
  */
 export function unison(ctx: BaseAudioContext, hz: number, at: number): () => void {
   const start = at + HUSH;
@@ -13,8 +13,11 @@ export function unison(ctx: BaseAudioContext, hz: number, at: number): () => voi
   out.gain.setValueCurveAtTime(points, start, long);
   const low = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 11, frequency: hz });
   low.frequency.setValueAtTime(hz, start);
-  low.frequency.exponentialRampToValueAtTime(hz * 14, start + 0.75);
-  low.frequency.exponentialRampToValueAtTime(hz * 1.5, start + long);
+  BEATS.forEach(([beat, force], i) => {
+    low.frequency.exponentialRampToValueAtTime(hz * 14 * force, start + beat + 0.16);
+    const next = BEATS[i + 1]?.[0] ?? long;
+    low.frequency.exponentialRampToValueAtTime(hz * 1.5, start + next);
+  });
   const press = new DynamicsCompressorNode(ctx, { threshold: -16, ratio: 8, attack: 0.004 });
   low.connect(press).connect(out).connect(ctx.destination);
   const voice = (type: OscillatorType, f: number, gain: number): void => {
