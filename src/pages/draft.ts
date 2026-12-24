@@ -31,7 +31,7 @@ export function draft(shot?: ShotName): string {
     const a = (k.a * Math.PI) / 180;
     const at = (q: number): string =>
       `${(x + k.r * q * Math.sin(a)).toFixed(1)} ${(y - k.r * q * Math.cos(a)).toFixed(1)}`;
-    return `${round(x, y, k.r * 1.07)}${round(x, y, k.r * (k.r > 20 ? 0.9 : 0.72))}<path d="M${at(0.35)}L${at(0.7)}"/>`;
+    return `${round(x, y, k.r * 1.07)}${round(x, y, k.r * (k.r > 20 ? 0.9 : 0.72))}<path d="M${at(0.35)}L${at(0.7)}"/>${k.n === 'DETUNE' ? `<path class="hunt" d="M${at(0.35)}L${at(0.7)}"/>` : ''}`;
   }).join('');
   const keys = raw.S.map((k) => box(+(k.x - 170).toFixed(1), k.y - 88, 14.5, 14.5, 2.5)).join('');
   const word = (x: number, y: number, size: number, text: string): string =>

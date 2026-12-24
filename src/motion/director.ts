@@ -1,4 +1,4 @@
-import { mix, type Shot, type ShotName, TALL, WIDE } from '../gl/shots';
+import { mix, type Shot, type ShotName, TALL, WIDE, LOW, lerp } from '../gl/shots';
 import type { Frame, Stage } from '../gl/stage';
 import { touch } from '../audio/touch';
 import { d1 } from '../state/instrument';
@@ -10,7 +10,7 @@ import { Waves } from '../ui/waves';
 import { Stamp } from './figure';
 import { Guide } from './guide';
 import { Moment } from './moment';
-import { calm, loop, smooth, tall } from './loop';
+import { calm, loop, low, smooth, tall } from './loop';
 
 interface Part {
   el: HTMLElement;
@@ -55,12 +55,12 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
  * the way. A sheet along the bottom may stay long, so that no part of the scroll is without words.
  */
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
-  play: [0.55, 0.16],
-  filter: [0.42, 0.3],
+  play: [0.55, 0.2],
+  filter: [0.34, 0.3],
   zero: [0.5, 2],
   // a whole sheet: it is laid over the page and taken off again
   envelope: [0.45, 0.3],
-  sequence: [0.5, 0.8],
+  sequence: [0.36, 0.8],
   apart: [0.84, 0.13],
   back: [0.16, 0.42],
 };
@@ -128,6 +128,7 @@ export class Director {
   private hung: string[] = [];
   /** From the bottom of the window to the line where the socket names stand. */
   private floor = 0;
+  private top = 0;
   private dirty = true;
   private css = '';
   private moved = '';
@@ -193,6 +194,7 @@ export class Director {
       const room = parseFloat(getComputedStyle(names).getPropertyValue('--room'));
       const rows = [$('.back .band'), $('.desk')].map((el) => el?.offsetHeight ?? 0);
       this.floor = rows.reduce((a, b) => a + b, room);
+      this.top = $('.bar')?.offsetHeight ?? 0;
     }
     this.stage?.resize();
     this.css = this.laid = '';
@@ -412,14 +414,16 @@ export class Director {
     quiet: boolean,
     busy: boolean,
   ): boolean {
-    const set = tall.matches ? TALL : WIDE;
+    const set = tall.matches ? TALL : low.matches ? LOW : WIDE;
     let a: Shot = set[at.a.name];
     const b: Shot = set[at.b.name];
     const hero = at.a.name === 'hero';
     if (hero) {
       // straight above the sheet a scrolled pixel is a pixel of paper, so print and type move as one
       const span = Math.max(a.h, (a.w * this.vh) / this.vw);
-      const gone = Math.min(1, this.lastY / Math.max(1, at.a.height));
+      // the frame that is kept for a jump still belongs to the old place
+      const y = this.leaping ? this.eased : this.lastY;
+      const gone = Math.min(1, y / Math.max(1, at.a.height));
       a = { ...a, at: [a.at[0], a.at[1], a.at[2] + gone * span] };
     }
     const k = quiet ? Number(at.k >= 0.5) : smooth(hero ? (at.k - 0.3) / 0.7 : at.k);
@@ -438,7 +442,14 @@ export class Director {
     const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
     shot.at[1] -= (tall.matches ? 0.115 : 0.062) * whole;
     shot.w -= (tall.matches ? 0.05 : 0.12) * whole;
-    shot.h -= 0.08 * whole;
+    shot.h -= (tall.matches ? 0.3 : 0.08) * whole;
+    if (!tall.matches && !quiet && at.a !== at.b) {
+      // a sheet along the bottom has its room before the camera is there, and until the sheet has gone
+      if (at.b.name === 'back') shot.sy = lerp(a.sy, b.sy, smooth(at.k / 0.35));
+      if (at.a.name === 'sequence') shot.sy = lerp(a.sy, b.sy, smooth((at.k - 0.55) / 0.45));
+      // walking round to the back, the camera goes over the top of the knobs
+      if (at.b.name === 'back') shot.el += 20 * Math.sin(Math.PI * k);
+    }
     if (at.a.name === 'back' && !quiet) shot.az += (at.local - 0.5) * 18 * (1 - k);
     // no two stops of the scroll show the same picture
     if (at.a.name === 'play' && !quiet) {
@@ -598,6 +609,8 @@ export class Director {
       const at = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
       if (at === this.hung[i]) return;
       this.hung[i] = at;
+      // a name goes before the top row or the sheet can cut it in half
+      el.classList.toggle('off', upright && (q.y < this.top + 34 || q.y > y + 74));
       el.style.transform = at;
       el.style.setProperty(
         '--long',

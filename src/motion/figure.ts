@@ -17,7 +17,7 @@ export interface Figure {
 
 /** A step that sounds is stamped: the red plate lands beside the black one and jumps to it. */
 export class Stamp {
-  readonly figure: Figure = { is: 0, at: [0, 0.163, 0.062, 0.036], on: 0, loud: 0, shift: 0 };
+  readonly figure: Figure = { is: 0, at: [0, 0.133, 0.049, 0.0285], on: 0, loud: 0, shift: 0 };
   private x = 0;
   private been = false;
   /** Seconds since the last number: a thrown page skips some, or a third of the window would flicker. */
@@ -52,7 +52,7 @@ export class Stamp {
     const to = STEP_SPOTS[f.is]?.x ?? 0;
     this.x += (to - this.x) * (1 - Math.exp(-dt / 0.06));
     if (Math.abs(to - this.x) < 0.0002) this.x = to;
-    f.at = tall.matches ? [this.x, 0.147, 0.046, 0.029] : [this.x, 0.163, 0.062, 0.036];
+    f.at = tall.matches ? [this.x, 0.13, 0.042, 0.026] : [this.x, 0.133, 0.049, 0.0285];
     return f.on > 0 && (next || f.shift !== rest || this.x !== to);
   }
 }

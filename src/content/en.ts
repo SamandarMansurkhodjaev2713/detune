@@ -58,7 +58,7 @@ export const en = {
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
     hint: 'Slide left, to zero',
-    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Switch the sound on and two voices argue. Turn the knob to zero and they agree.',
+    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Switch the sound on and two voices argue. At zero they agree.',
   },
   play: {
     title: 'It works. Play it',

@@ -25,6 +25,10 @@
 
 **On a phone** it is staged again, with cameras of its own. The first screen is the knob and nothing else, as wide as the hand. Further on the instrument stands on its side, so it is as tall as the screen. The opened case is a tower, the back wall stands upright and every socket has a level line for its name. Text and picture take turns: one thought per screen. The steps become a grid of large buttons. The menu parts up and down instead of left and right.
 
+**A tablet held upright** is a page, not a long phone: the same cameras further back, words side by side, the sixteen keys in two rows. **A phone on its side** has about three hundred pixels between the two rows, so every section keeps one thought and one size of text, and in the opened case the three waves take the place of the words instead of standing under them.
+
+**After the order** the site belongs to an owner. The number of their copy is stamped in red beside the name on the case, the first line of the first screen says whose it is, the red key leads to the receipt, and the end of the page stops selling. It is remembered on this machine, in both languages, without the email. The order can be changed or taken back.
+
 ## Decisions
 
 - **Zero got the whole window.** It used to take the red ink away for two seconds, which was right and which nobody noticed. The name of the instrument is a word with its own opposite inside it, and that belongs to the moment when the opposite comes true.

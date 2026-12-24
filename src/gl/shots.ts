@@ -88,9 +88,9 @@ export const WIDE: Record<ShotName, Shot> = {
     // over the row of keys and the paper before them, where the number of every step is printed
     at: [0, 0.02, 0.1],
     el: 46,
-    w: 0.36,
-    h: 0.2,
-    sy: -0.1,
+    w: 0.4,
+    h: 0.25,
+    sy: -0.13,
     ink: 0,
     rect: [-FAR, -FAR, FAR, -0.12],
     mode: 2,
@@ -189,7 +189,7 @@ export const TALL: Record<ShotName, Shot> = {
     az: -20,
     el: 42,
     w: 0.15,
-    h: 0.2,
+    h: 0.25,
     sy: -0.22,
     ink: 0,
     rect: [-FAR, -FAR, FAR, -0.12],
@@ -237,12 +237,20 @@ export const TALL: Record<ShotName, Shot> = {
     at: [-0.02, 0, -0.018],
     el: 90,
     w: 0.082,
-    h: 0.09,
+    h: 0.135,
     rect: [-FAR, -FAR, FAR, -0.1235],
   }),
 };
 
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+/** A phone on its side: the instrument leaves two lines for the words, and at the end the whole card. */
+export const LOW: Record<ShotName, Shot> = {
+  ...WIDE,
+  // the line drawing in the style sheet stands by the same number
+  hero: s({ ...WIDE.hero, at: [0, 0, -0.096], rect: [-FAR, -FAR, FAR, -0.1578] }),
+  zero: s({ ...WIDE.zero, w: 0.74, sx: -0.237 }),
+};
+
+export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 export function mix(a: Shot, b: Shot, k: number): Shot {
   // always a copy: the director adds to the angles
   if (k <= 0) return { ...a, at: [...a.at] };

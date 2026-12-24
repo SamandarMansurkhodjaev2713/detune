@@ -78,7 +78,10 @@ export function tunedWord(there: boolean): { open: () => void; shut: (ms: number
       return [{ l, to, a }];
     });
   // on the first screen the copy stands in for the word itself, so there are never two of them
+  const up = there ? word.getBoundingClientRect().top - (first?.top ?? 0) : 0;
+  const lift = [{ translate: `0 ${up}px` }, { translate: '0 0' }];
   if (there) word.style.visibility = 'hidden';
+  if (up > 1) copy.animate(lift, { duration: 420, easing: 'cubic-bezier(0.3,0,0.1,1)' });
   return {
     open: () => {
       moves = grow();
@@ -94,6 +97,12 @@ export function tunedWord(there: boolean): { open: () => void; shut: (ms: number
         );
     },
     shut: (ms) => {
+      if (up > 1)
+        copy.animate(lift.reverse(), {
+          duration: ms * 0.7,
+          easing: 'cubic-bezier(0.45,0,0.1,1)',
+          fill: 'both',
+        });
       for (const { l, to, a } of moves) {
         a.cancel();
         l.animate([{ transform: to }, { transform: 'none' }], {

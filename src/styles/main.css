@@ -231,7 +231,7 @@ h2.two {
   transform: translate(calc(var(--dx) * 0.35), 0);
   transition: transform 0.25s var(--snap);
 }
-/* the switch of the sound: a flat line, or two waves that pass each other */
+/* the switch of the sound: a struck out wave, or two that pass each other */
 .waves {
   position: relative;
   display: block;
@@ -243,22 +243,42 @@ h2.two {
   position: absolute;
   inset: 0 auto auto 0;
   stroke: var(--ink);
-  scale: 1 0.02;
-  transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .waves svg:first-child {
   stroke: var(--red);
   mix-blend-mode: multiply;
 }
-.sound-key:hover .waves svg {
-  scale: 1 0.35;
+.waves path {
+  vector-effect: non-scaling-stroke;
+  transform-origin: 0 12px;
+  scale: 1 0.55;
+  transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.sound-key:active .waves svg {
+.waves::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 1px;
+  top: 10px;
+  width: 30px;
+  height: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+  rotate: -36deg;
+  transition: scale 0.24s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.sound-key:hover .waves path {
+  scale: 1 0.75;
+}
+.sound-key:active .waves path {
   scale: 1 0.1;
   transition-duration: 0.04s;
 }
-.sound-key[aria-pressed='true'] .waves svg {
+.sound-key[aria-pressed='true'] .waves path {
   scale: 1;
+}
+.sound-key[aria-pressed='true'] .waves::after {
+  scale: 0 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   .sound-key[aria-pressed='true'] .waves svg {
@@ -267,7 +287,7 @@ h2.two {
   .sound-key[aria-pressed='true'] .waves svg:first-child {
     animation-duration: 1.32s;
   }
-  .sound-key.ask .waves svg {
+  .sound-key.ask .waves path {
     animation: ask 0.9s ease-out;
   }
 }
@@ -630,6 +650,26 @@ html:not(.js) .draft {
   top: calc(50% + var(--z) * var(--m));
   width: calc(0.42 * var(--m));
   transform: translate(-50%, -50%);
+}
+/* until the scene has loaded a red pointer looks for the pitch around the black one */
+.hunt {
+  display: none;
+  stroke: #ff3b1f;
+  transform-origin: -20px -18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tuning, .js:not(.gl, .nogl)) .hunt {
+    display: inline;
+    animation: hunt 0.54s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+}
+@keyframes hunt {
+  from {
+    transform: rotate(-17deg);
+  }
+  to {
+    transform: rotate(21deg);
+  }
 }
 /* beside a list: the same numbers the camera of that page has, so the lines lie where the model will */
 .draft.far {
@@ -1029,19 +1069,22 @@ html:not(.nogl) .ctl output {
   position: absolute;
   inset: 0;
   transform: translateX(calc(var(--x, 1.02) * 100%));
-}
-.needle::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 -1px;
-  width: 3px;
-  background: var(--red);
+  /* the line goes from the dot down to the foot of the note, never over the words above */
+  clip-path: inset(-20px -20px 0);
 }
 .needle b {
   position: absolute;
   inset: 0 auto auto;
   height: 100%;
   transform: translateY(calc(var(--y, 0) * 100%));
+}
+.needle b::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 -1px;
+  width: 3px;
+  background: var(--red);
 }
 .needle b::before {
   content: '';
@@ -1129,18 +1172,18 @@ html:not(.nogl) .ctl output {
     visibility 0s 0.26s;
 }
 /* the sheet of the filter comes from the side it stands at, the last card from the other */
-.gl .side,
-.gl :is(.play, .zero) .card {
+:root:where(.js:not(.nogl)) .side,
+:root:where(.js:not(.nogl)) :is(.play, .zero) .card {
   transform: translateX(-102%);
   visibility: hidden;
   transition:
     transform 0.26s cubic-bezier(0.6, 0, 0.9, 0.5),
     visibility 0s 0.26s;
 }
-.gl .zero .card {
+:root:where(.js:not(.nogl)) .zero .card {
   transform: translateX(102%);
 }
-.gl .on :is(.side, .card) {
+:root:where(.js:not(.nogl)) .on :is(.side, .card) {
   transform: none;
   visibility: visible;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1237,6 +1280,25 @@ html:not(.nogl) .ctl output {
 .back .row {
   grid-template-columns: 1.1fr 1.2fr;
 }
+/* one line for the heading: the picture above it needs the height */
+@media (min-aspect-ratio: 4/5) and (min-width: 1100px) {
+  .sequence .row {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    gap: 48px;
+  }
+  .back .row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 64px;
+  }
+  .band h2 {
+    white-space: nowrap;
+  }
+  .sequence .row p,
+  .back .row p {
+    max-width: 30em;
+    justify-self: end;
+  }
+}
 /* every socket is led down to its name; motion/director.ts holds the upper end */
 .wires {
   --room: 82px;
@@ -1273,6 +1335,12 @@ html:not(.nogl) .ctl output {
 .gl .wires span {
   opacity: 0;
   transition: opacity 0.1s;
+}
+.wires .off {
+  opacity: 0;
+}
+.wires li {
+  transition: opacity 0.16s;
 }
 .gl .set .wires li::before {
   transform: none;
@@ -1991,6 +2059,10 @@ summary {
   .play .card {
     padding: 16px var(--pad);
   }
+  /* the top row is away while zero happens, and the word takes its place to stand clear of the knob */
+  .tuned .word {
+    top: 2.6vh;
+  }
   h2 {
     font-size: clamp(28px, 3.4vw, 60px);
   }
@@ -2058,11 +2130,32 @@ summary {
     gap: 24px;
   }
   .lead {
-    font-size: 19px;
+    font-size: 18px;
+    text-wrap: balance;
   }
   .under .more,
   .small {
     font-size: 16px;
+    line-height: 1.24;
+  }
+  .draft {
+    --z: 0.096;
+  }
+  /* the words stand beside the heading, over the line the note runs along */
+  .envelope .say {
+    top: calc(var(--bar) + 8px);
+    left: 22%;
+    display: flex;
+    gap: 22px;
+    align-items: center;
+  }
+  .envelope .say h2 {
+    font-size: 30px;
+  }
+  .envelope .say p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.22;
   }
   .play .card {
     width: 38vw;
@@ -2090,12 +2183,12 @@ summary {
     min-height: 40px;
   }
   .base {
-    height: calc(74px + var(--desk));
+    height: calc(80px + var(--desk));
     padding-top: 6px;
   }
   .shape {
-    bottom: calc(var(--desk) + 73px);
-    height: calc(100% - var(--bar) - var(--desk) - 73px - 6px);
+    bottom: calc(var(--desk) + 79px);
+    height: calc(100% - var(--bar) - var(--desk) - 79px - 6px);
   }
   .band {
     padding-block: 10px 12px;
@@ -2381,11 +2474,11 @@ summary {
     transform: scaleX(0);
     transform-origin: 100% 0;
   }
-  .gl .side,
-  .gl :is(.play, .zero) .card {
+  :root:where(.js:not(.nogl)) .side,
+  :root:where(.js:not(.nogl)) :is(.play, .zero) .card {
     transform: translateY(calc(100% + var(--desk)));
   }
-  .gl .on :is(.side, .card) {
+  :root:where(.js:not(.nogl)) .on :is(.side, .card) {
     transform: none;
   }
   .zero .card {
@@ -2457,6 +2550,9 @@ summary {
     --desk: 84px;
     --pad: 36px;
   }
+  html {
+    font-size: 20px;
+  }
   .mark {
     font-size: 23px;
     padding: 0 var(--pad);
@@ -2465,6 +2561,13 @@ summary {
     margin: 0 16px;
     padding: 0 20px;
     font-size: 18px;
+  }
+  .sound-key span,
+  .menu-open span {
+    display: inline;
+  }
+  .z-batch {
+    display: block;
   }
   .cell {
     padding: 0 18px;

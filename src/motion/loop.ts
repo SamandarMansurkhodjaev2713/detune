@@ -33,6 +33,8 @@ document.addEventListener('visibilitychange', () => {
 });
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const tall = matchMedia('(max-aspect-ratio: 4/5), (max-width: 760px)');
+/** A phone on its side. */
+export const low = matchMedia('(max-height: 460px) and (min-aspect-ratio: 4/5)');
 export const smooth = (x: number): number => {
   const k = Math.min(1, Math.max(0, x));
   return k * k * k * (k * (6 * k - 15) + 10);

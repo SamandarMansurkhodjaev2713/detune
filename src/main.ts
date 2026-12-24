@@ -1,4 +1,5 @@
 import { Director } from './motion/director';
+import { jumps } from './motion/jump';
 import { calm, loop, tall } from './motion/loop';
 import { d1 } from './state/instrument';
 import { controls } from './ui/controls';
@@ -65,6 +66,7 @@ addEventListener('storage', (e) => {
 tongue(director);
 sound(director);
 const opening = intro(director);
+jumps();
 loop.add(() => {
   player.sync();
   return d1.running;
