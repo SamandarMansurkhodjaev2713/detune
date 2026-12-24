@@ -1,5 +1,6 @@
 // The front panel print and the packing of everything the page loads.
 //   node art/print.mjs     reads .work/raw.glb and .work/ao-*.pgm made by d1_real.py
+//   node art/print.mjs ao  packs the occlusion maps only
 // Ink is stored by plate, not by colour: red channel is the black plate, green is the red plate.
 // Two channels take half the video memory and the site can still ink the panel as it likes.
 import { chromium } from '@playwright/test';
@@ -86,12 +87,40 @@ const save = (name, b64) => {
   writeFileSync(`public/models/${name}`, Buffer.from(b64, 'base64'));
   console.log(name, Math.round((b64.length * 0.75) / 1024), 'KB');
 };
-save('print.webp', await webp(`data:image/png;base64,${png}`, 4096, 2115, 1));
-save('print-s.webp', await webp(`data:image/png;base64,${png}`, 2048, 1058, 1));
+const onlyAo = process.argv[2] === 'ao';
+if (!onlyAo) {
+  save('print.webp', await webp(`data:image/png;base64,${png}`, 4096, 2115, 1));
+  save('print-s.webp', await webp(`data:image/png;base64,${png}`, 2048, 1058, 1));
+}
+// The bake is a third of a millimetre a pixel, and the last half millimetre is what makes a knob stand on the
+// panel and not over it. So the line of contact is worked out from the drawing and laid over the bake twice as fine.
+const touch = (d) => (d <= 0 ? 0.3 : 1 - 0.52 * Math.exp(-d / 0.5) - 0.16 * Math.exp(-d / 2.4));
+const contact = (x, y) => {
+  let v = 1;
+  for (const k of K) v = Math.min(v, touch(Math.hypot(x - k.x, y - k.y) - k.r * (k.r > 20 ? 1 : 1.07)));
+  for (const k of S) {
+    const [a, b] = [Math.abs(x - k.x) - 6.2, Math.abs(y - k.y) - 6.2];
+    v = Math.min(v, touch(Math.hypot(Math.max(a, 0), Math.max(b, 0)) - 1.15));
+  }
+  for (const a of [10, 330]) for (const b of [8, 168]) v = Math.min(v, touch(Math.hypot(x - a, y - b) - 3.6));
+  return v;
+};
 for (const n of ['panel', 'floor', 'board']) {
   const f = readFileSync(`.work/ao-${n}.pgm`);
   const m = /^P5 (\d+) (\d+) 255\n/.exec(f.subarray(0, 32).toString('latin1'));
-  const [w, h] = [Number(m[1]), Number(m[2])];
+  const [w0, h0] = [Number(m[1]), Number(m[2])];
+  const fine = n === 'panel' ? 2 : 1;
+  const [w, h] = [w0 * fine, h0 * fine];
+  const was = (x, y) => f[m[0].length + Math.min(h0 - 1, Math.max(0, y)) * w0 + Math.min(w0 - 1, Math.max(0, x))];
+  const value = (x, y) => {
+    if (fine === 1) return was(x, y);
+    const [u, v] = [(x + 0.5) / 2 - 0.5, (y + 0.5) / 2 - 0.5];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [s, t] = [u - i, v - j];
+    const soft = (was(i, j) * (1 - s) + was(i + 1, j) * s) * (1 - t) + (was(i, j + 1) * (1 - s) + was(i + 1, j + 1) * s) * t;
+    // the map covers 340 by 176 mm, the drawing starts in the same corner
+    return Math.round(soft * contact(((x + 0.5) / w) * 340, ((y + 0.5) / h) * 176));
+  };
   // a bitmap header is all it takes to make the grey map readable by an image element
   const row = (w * 3 + 3) & ~3;
   const bmp = Buffer.alloc(54 + row * h);
@@ -104,10 +133,11 @@ for (const n of ['panel', 'floor', 'board']) {
   bmp.writeUInt16LE(1, 26);
   bmp.writeUInt16LE(24, 28);
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) bmp.fill(f[m[0].length + y * w + x], 54 + y * row + x * 3, 57 + y * row + x * 3);
+    for (let x = 0; x < w; x++) bmp.fill(value(x, y), 54 + y * row + x * 3, 57 + y * row + x * 3);
   save(`ao-${n}.webp`, await webp(`data:image/bmp;base64,${bmp.toString('base64')}`, w, h, 0.9));
 }
 await browser.close();
+if (onlyAo) process.exit();
 
 // Geometry: 16 bit positions and normals, meshopt streams
 await MeshoptEncoder.ready;

@@ -13,6 +13,7 @@ test('level, clicks, beat rate and filter slope', async ({ page }, info) => {
     const s = (window as unknown as { Sound: typeof Measure }).Sound;
     return {
       all: await s.all(),
+      around: await s.around(),
       seven: await s.beatRate(7),
       twenty: await s.beatRate(20),
       slope: await s.slope(),
@@ -21,8 +22,10 @@ test('level, clicks, beat rate and filter slope', async ({ page }, info) => {
   expect(r.seven).toBeCloseTo(1.78, 1);
   expect(r.twenty).toBeCloseTo(5.11, 1);
   expect(r.slope).toBeGreaterThan(22);
+  // −9 dB is the ceiling of the page, whatever sounds together
+  for (const q of r.around) expect(q.peak, q.name).toBeLessThan(0.355);
   for (const q of r.all) {
-    expect(q.peak, q.name).toBeLessThan(0.98);
+    expect(q.peak, q.name).toBeLessThan(0.355);
     expect(q.dc, q.name).toBeLessThan(0.001);
     expect(q.click, q.name).toBeLessThan(3);
     expect(q.rest, q.name).toBeLessThan(-90);

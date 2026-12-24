@@ -4,7 +4,7 @@
 
 **The law.** Everything is printed twice, once in black and once in red. The red knob sets how far apart the two prints are, from 0 to 50 cents. The same number drives the pitch of the second oscillator, the moiré on the paper, the gap in the lettering, the bars of the filter and the lag of the pointer. Nothing on the page moves for any other reason, except the camera, and the camera moves only when the visitor scrolls.
 
-**What a visitor does.** Turns the red knob, hears the beat, understands detune without reading about it, then orders. The sound row never leaves the screen and stays silent until it is pressed.
+**What a visitor does.** Turns the red knob, hears the beat, understands detune without reading about it, then orders. The sound row never leaves the screen. The page is silent until its switch at the top, or a key that plays, is pressed.
 
 **One place.** The D-1 stands on a sheet of paper that carries two gratings. The first screen looks straight down at it. Scrolling moves the paper one pixel per pixel, then the camera leaves the vertical and walks round the instrument. It is one scene with one model, never a set of separate pictures.
 
@@ -15,8 +15,8 @@
 | Name               | The word from wall to wall, moiré behind it, the red knob rising from below | Hold the knob            |
 | Play               | The instrument from the player's side                                       | Every knob and key works |
 | Filter             | Rings on the paper; the heading loses its top as the filter shuts           | Cutoff, resonance        |
-| Envelope           | The note as one black shape on a sheet laid over the page                   | Four faders              |
-| Sixteen steps      | The row of keys, close                                                      | Press keys while it runs |
+| Envelope           | The note is printed under a pen as the page goes by                         | Four faders              |
+| Sixteen steps      | The scroll plays the row and stamps the number of each step on the paper    | Press keys on the way    |
 | One circuit, twice | The case opens; a black board and the same board in red                     | Watch A, B and their sum |
 | Seven sockets      | The back, a line from every socket to its name                              | Walk round it            |
 | Now tune it        | Straight down again                                                         | Bring the knob to zero   |
@@ -29,11 +29,11 @@
 
 - **Zero got the whole window.** It used to take the red ink away for two seconds, which was right and which nobody noticed. The name of the instrument is a word with its own opposite inside it, and that belongs to the moment when the opposite comes true.
 - **The page goes to zero by itself, once.** Left to a button, the strongest moment was one nobody would see. Now the last screen turns the knob while it is scrolled, and whoever takes the knob before that gets there by hand.
-- **The scroll does not stop for it.** The page is not locked. The end of a flick is not taken for a wish to leave; a new turn of the wheel, a touch, a key or a click is.
+- **The page stands still for it.** It used to go on scrolling behind the event and come back somewhere else. Now it is held for those five seconds and is found where it was left. The end of a flick is not taken for a wish to leave; a new turn of the wheel, a touch, a key or a click is.
 - **The detune on paper is about five times the detune in the ear.** At true scale seven cents would be a third of a pixel. The text next to it always gives the true figure, and when a beat is too fast to draw it says how many times slower the picture is.
 - **No depth of field.** A photographer would blur the far edge of an object this size, but the lines of the print have to stay sharp to the horizon or the moiré dies.
 - **The panel print is out of register on purpose.** So is every heading. Labels that have to be read at a small size are printed once.
 - **Real parts, not a clean render.** Powder-coated steel, spark-textured knobs with a slight shine where they are held, a turned cap on the big one, walnut with open pores and true end grain, hex nuts with washers, screws that all stop at a different angle. The red board carries a remark that only those who open the case will read.
-- **The buttons are the keys.** A key of the panel was made wider, lit by the same window and looked at from above. The page stretches its middle. White is an action, red is the way to the order, a red key that stays down is on. Sliders wear the caps of the same family.
+- **The buttons are the keys.** A key of the panel was made wider, lit by the same window and looked at from above. The page stretches its middle. White is an action, a deeper red with white letters is the way to the order, a red key that stays down is on. Sliders wear the caps of the same family.
 - **No words across the instrument.** Text lies on its own sheet, on bare paper, or at the end of a line.
 - **Two typefaces in one voice.** Anybody has a width axis, so one word can be squeezed and stretched. It has no Cyrillic; Roboto Flex shares the axis and takes over for Russian.

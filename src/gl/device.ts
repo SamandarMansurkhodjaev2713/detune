@@ -1,5 +1,4 @@
 import {
-  BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -17,16 +16,17 @@ import {
   type Texture,
   Vector2,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { d1 } from '../state/instrument';
 import { angle, FACE, SPOTS, STEP_SPOTS } from '../state/layout';
 import type { Knob } from '../state/params';
 import {
   colour,
   DUST,
+  FADE,
   FROM_ABOVE,
+  GRAIN,
   GRIP,
+  GROOVE,
   HANDLED,
   INK,
   MOULD,
@@ -41,6 +41,7 @@ import {
   type WoodUniforms,
   WORN,
 } from './materials';
+import { model, type Piece } from './model';
 
 export interface Maps {
   print: Texture;
@@ -84,30 +85,13 @@ export class Device {
   private readonly woodTo = [new Color(), new Color()];
 
   async load(url: string, maps: Maps): Promise<void> {
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const file = await loader.loadAsync(url);
-    const parts = new Map<string, { geometry: BufferGeometry; name: string }[]>();
-    for (const node of file.scene.children) {
-      const list: { geometry: BufferGeometry; name: string }[] = [];
-      node.traverse((o) => {
-        if (o instanceof Mesh) {
-          list.push({
-            geometry: metres(o.geometry as BufferGeometry, node),
-            name: (o.material as Material).name,
-          });
-        }
-      });
-      parts.set(node.name, list);
-    }
+    const parts = await model(url);
     this.assemble(parts, maps);
     this.dress('walnut', true);
     this.pose(0);
   }
 
-  private assemble(
-    parts: Map<string, { geometry: BufferGeometry; name: string }[]>,
-    maps: Maps,
-  ): void {
+  private assemble(parts: Map<string, Piece[]>, maps: Maps): void {
     const kit = this.materials(maps);
     const make = (part: string, swap: Record<string, Material> = {}): Group => {
       const g = new Group();
@@ -217,7 +201,9 @@ export class Device {
         head: 'uniform sampler2D uAo,uPrint;uniform vec3 uInkC,uRedC;uniform float uShade;',
         tint: `vec2 i=texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).rg*${TOP_AO};
           diffuseColor.rgb=mix(mix(diffuseColor.rgb,uRedC,i.g),uInkC,i.r);`,
-        rough: `${WORN}roughnessFactor+=.12*texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).r*${TOP_AO};`,
+        // baked paint is thinner on the edge of the plate and is polished there by sleeves
+        rough: `${WORN}roughnessFactor+=.12*texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).r*${TOP_AO};
+          roughnessFactor-=.17*(1.-smoothstep(.0002,.0011,min(.168-abs(vL.x),.08675-abs(vL.z))));`,
         bump: POWDER,
         shade: `float under=${FROM_ABOVE(0.34, 0.176)};ao=mix(1.,under*sqrt(under),${TOP_AO}*uShade);`,
       }),
@@ -240,9 +226,13 @@ export class Device {
         color: '#2d2d30',
         roughness: 0.52,
         // skin and dust stay in the flutes, the crests are rubbed clean
-        tint: `${GRIP('.00765-.00066*clamp((vL.y-.0045)/.009,0.,1.)', '.00055')}${DUST}${POINTER(0.00066, 0.0024, 0.0095, 0.0052)}`,
+        // and dust lies in the step above the foot, where no finger gets
+        tint: `${GRIP('.00765-.00066*clamp((vL.y-.0045)/.009,0.,1.)', '.00055')}${DUST}
+          float foot=smoothstep(.0026,.003,vL.y)*(1.-smoothstep(.0036,.0046,vL.y));
+          diffuseColor.rgb+=vec3(.085,.08,.072)*foot*(.35+.65*n3(vL*2600.))*smoothstep(.3,.7,fbm(vL*210.));
+          ${POINTER(0.00066, 0.0024, 0.0095, 0.0052)}`,
         rough: `${WORN}${HANDLED}`,
-        bump: MOULD,
+        bump: `${FADE}${GRAIN}return grain${GROOVE(0.00066, 0.0024, 0.0095, 0.0052)};`,
         shade: knobShade,
       }),
       red: surface({
@@ -250,17 +240,32 @@ export class Device {
         // moulded colour is a little duller than fresh ink
         color: '#dd3318',
         roughness: 0.42,
-        // the cap is turned on a lathe: the light lies on the rings as two opposite fans that stay put while the knob turns
+        // The cap is turned on a lathe and its edge is cut by a diamond down to the bare metal: a flat ring that
+        // takes the window in one place and the dark wall in another, however the knob stands.
         tint: `${GRIP('.0325-.001*clamp((vL.y-.003)/.0082,0.,1.)', '.0009')}
-          float cap=smoothstep(.9,1.,vUp.y);vec2 q=normalize((vW.xz-uAxis)+1e-6);
-          float fan=pow(abs(dot(q,normalize(vec2(-.62,-.5)))),6.)-.28;
           float ring=n3(vec3(length(vL.xz)*5200.,1.,1.))-.5;
-          diffuseColor.rgb*=1.+cap*(fan*.2+ring*.07);
-          ${POINTER(0.00085, 0.012, 0.027, 0.013)}`,
+          diffuseColor.rgb*=1.+smoothstep(.9,1.,vUp.y)*ring*.07;
+          ${POINTER(0.00085, 0.012, 0.0262, 0.013)}
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.85,.835),bevel(vL));`,
         uniforms: { uAxis: { value: this.axis } },
-        head: 'uniform vec2 uAxis;',
-        rough: `${WORN}${HANDLED}`,
-        bump: 'float px=max(length(fwidth(vL)),1e-6);return .000009*n3(vec3(length(p.xz)*3400.,1.,1.))*(1.-smoothstep(.00012,.0004,px))+.00001*n3(p*700.)*(1.-smoothstep(.0003,.001,px));',
+        head: `uniform vec2 uAxis;uniform mat3 normalMatrix;
+          float bevel(vec3 p){float r=length(p.xz),e=fwidth(r)*.6+1e-6;return smoothstep(.0286-e,.0286+e,r)*(1.-smoothstep(.0304-e,.0304+e,r))*step(.0115,p.y);}`,
+        rough: `${WORN}${HANDLED}roughnessFactor=mix(roughnessFactor,.2+.1*n3(vec3(length(vL.xz)*9000.,atan(vL.x,vL.z)*3.,1.)),bevel(vL));`,
+        metal: 'metalnessFactor=mix(metalnessFactor,1.,bevel(vL));',
+        turn: `float cut=bevel(vL);vec2 away=normalize(vL.xz+1e-7);
+          normal=normalize(mix(normal,normalize(normalMatrix*vec3(away.x*.64,.768,away.y*.64)),cut));`,
+        // the rings of the lathe spread a light across themselves: two opposite fans that stay put while the knob
+        // turns and walk when the visitor moves
+        glow: `float cap=smoothstep(.93,.99,vUp.y)*(1.-bevel(vL));
+          if(cap>0.){
+            vec2 q=normalize((vW.xz-uAxis)+1e-6);vec3 along=vec3(-q.y,0.,q.x);
+            vec3 eye=normalize(cameraPosition-vW);
+            float ring=.72+.56*n3(vec3(length(vL.xz)*5200.,1.,1.));
+            float a=dot(along,normalize(eye+vec3(-.556,.7,-.449)));
+            float b=dot(along,normalize(eye+vec3(.78,.6,.2)));
+            totalEmissiveRadiance+=cap*ring*(vec3(1.,.78,.7)*.3*pow(max(1.-a*a,0.),70.)+vec3(1.,.72,.66)*.09*pow(max(1.-b*b,0.),40.));
+          }`,
+        bump: `float px=max(length(fwidth(vL)),1e-6);return .000009*n3(vec3(length(p.xz)*3400.,1.,1.))*(1.-smoothstep(.00012,.0004,px))+.00001*n3(p*700.)*(1.-smoothstep(.0003,.001,px))${GROOVE(0.00085, 0.012, 0.0262, 0.013)};`,
         shade: knobShade,
       }),
       metal: plain('#cfcdc8', 0.28, 1),
@@ -270,8 +275,15 @@ export class Device {
         color: '#bdbcb9',
         metalness: 1,
         roughness: 0.26,
-        tint: 'diffuseColor.rgb*=.74+.5*fbm(vL*vec3(420.,3800.,420.));',
-        rough: 'roughnessFactor+=(fbm(vL*900.)-.5)*.34;',
+        // the four on the panel still carry the rings of the lathe, and the dust that got into their recess
+        tint: `diffuseColor.rgb*=.74+.5*fbm(vL*vec3(420.,3800.,420.));
+          float rad=length(abs(vL.xz)-vec2(.16,.08));
+          float on=(1.-smoothstep(.0036,.0042,rad))*step(.02,vL.y);
+          diffuseColor.rgb*=1.+on*.3*(n3(vec3(rad*6200.,2.,2.))-.5);
+          float well=on*(1.-smoothstep(.0015,.0018,rad));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.19,.175),well*(.45+.4*fbm(vL*900.)));`,
+        rough: `roughnessFactor+=(fbm(vL*900.)-.5)*.34;
+          roughnessFactor+=.4*(1.-smoothstep(.0015,.0018,length(abs(vL.xz)-vec2(.16,.08))))*step(.02,vL.y);`,
       }),
       gold: plain('#e0a84a', 0.3, 1),
       chip: plain('#1b1b1e', 0.55),
@@ -400,23 +412,3 @@ export class Device {
   }
 }
 const TINT = new Color(RED);
-
-/** Undoes the packing: real metres, so the shaders can measure. */
-function metres(g: BufferGeometry, node: Object3D): BufferGeometry {
-  node.updateMatrix();
-  const from = g.getAttribute('position');
-  const to = new Float32Array(from.count * 3);
-  const { x: sx } = node.scale;
-  const p = node.position;
-  for (let i = 0; i < from.count; i++) {
-    to[i * 3] = from.getX(i) * sx + p.x;
-    to[i * 3 + 1] = from.getY(i) * sx + p.y;
-    to[i * 3 + 2] = from.getZ(i) * sx + p.z;
-  }
-  const out = new BufferGeometry();
-  out.setAttribute('position', new BufferAttribute(to, 3));
-  const normal = g.getAttribute('normal');
-  out.setAttribute('normal', normal);
-  out.setIndex(g.getIndex());
-  return out;
-}

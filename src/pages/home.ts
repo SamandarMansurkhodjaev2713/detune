@@ -30,7 +30,7 @@ ${panel(c)}
 </section>
 
 <section class="filter" data-shot="filter"><div class="pin"><div class="side">
-<h2 class="cut"><span>${t.filter.title}</span></h2>
+<h2 class="cut" data-t="${t.filter.title}"><span>${t.filter.title}</span></h2>
 <p>${short(t.filter.body, 1)}</p>
 <svg class="bars" viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="${t.filter.axis}"></svg>
 <div class="faders">${range('cutoff', k.cutoff)}${range('resonance', k.resonance)}</div></div></div>
@@ -38,7 +38,7 @@ ${panel(c)}
 
 <section class="envelope" data-shot="envelope"><div class="pin">
 <div class="say"><h2>${two(t.envelope.title)}</h2><p>${t.envelope.body}</p></div>
-<svg class="shape" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="sb"/><path class="sa"/><path class="sl"/></svg>
+<div class="shape" aria-hidden="true"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><path class="sg"/></svg><svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path class="sb"/><path class="sa"/><path class="sl"/></svg><i class="needle"><b></b></i></div>
 <div class="base"><div class="faders four">${(['attack', 'decay', 'sustain', 'release'] as const).map((id) => range(id, k[id])).join('')}</div></div></div>
 </section>
 
@@ -61,7 +61,7 @@ ${still(c, 'apart', t.apart.still)}</div>
 </section>
 
 <section class="zero" data-shot="zero"><div class="pin"><div class="card"><h2>${two(t.zero.title)}</h2>
-<p class="z-ask">${t.zero.body}</p><p class="z-done" role="status"></p>
+<div class="z-say"><p class="z-done" role="status"></p><p class="z-ask">${t.zero.body}</p></div>
 <p class="acts"><button class="btn to0" type="button">${two(t.zero.to0)}</button><button class="btn to7" type="button">${two(t.zero.to7)}</button></p>
 <p class="z-batch">${t.zero.batch}</p><p class="acts">${orderButton(c)}</p></div></div>
 </section>

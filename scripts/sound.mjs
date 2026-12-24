@@ -9,16 +9,17 @@ const page = await browser.newPage();
 await page.addScriptTag({ content: output[0].code });
 const r = await page.evaluate(async () => ({
   all: await Sound.all(),
+  around: await Sound.around(),
   beats: [await Sound.beatRate(7), await Sound.beatRate(20)],
   slope: await Sound.slope(),
 }));
 await browser.close();
-const target = -19;
+const target = -26;
 console.log(
   'name                          peak   loud     dc       click   rest   trim to',
   target,
 );
-for (const q of r.all)
+for (const q of [...r.all, ...r.around])
   console.log(
     q.name.padEnd(28),
     q.peak.toFixed(3).padStart(6),

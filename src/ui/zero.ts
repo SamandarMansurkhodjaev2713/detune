@@ -1,7 +1,9 @@
 import type { Director } from '../motion/director';
 import { player } from '../audio/player';
+import { touch } from '../audio/touch';
 import { calm, loop } from '../motion/loop';
 import { BACK, HUSH, LEAVE } from '../motion/moment';
+import { still } from '../motion/still';
 import { d1 } from '../state/instrument';
 import { cents } from '../state/params';
 import { tunedWord } from './tuned';
@@ -51,6 +53,8 @@ export function zero(director: Director): void {
 
   const begin = (): void => {
     m.start();
+    still('zero', true);
+    touch('notch');
     d1.seated = true;
     player.tuned();
     navigator.vibrate?.(12);
@@ -67,6 +71,8 @@ export function zero(director: Director): void {
     let flick = performance.now();
     const hurry = (e: Event): void => {
       if (e instanceof KeyboardEvent && e.key.startsWith('Arrow')) return;
+      // a key that moves the page has to find it free
+      if (e instanceof KeyboardEvent) still('zero', false);
       if (m.t < 0.25) return;
       // the end of a flick that brought the page here is not a wish to leave
       const fresh = e.timeStamp - flick > 260;
@@ -96,6 +102,7 @@ export function zero(director: Director): void {
       }
       if (!m.on) {
         stage = 3;
+        still('zero', false);
         for (const n of events) removeEventListener(n, hurry);
         setTimeout(() => {
           for (const a of away) a?.cancel();

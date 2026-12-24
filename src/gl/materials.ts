@@ -31,12 +31,18 @@ export interface Surface extends MeshStandardMaterialParameters {
   tint?: string;
   /** Changes roughnessFactor. */
   rough?: string;
+  /** Changes metalnessFactor. */
+  metal?: string;
+  /** Changes the normal after the relief, in view space. */
+  turn?: string;
   /** Sets float ao, 0 shut to 1 open. */
   shade?: string;
   /** Height of the surface at p, metres. Relief finer than a pixel fades instead of shimmering. */
   bump?: string;
   /** Softness of the shadow that falls on it, texels of the shadow map. */
   soft?: string;
+  /** Where no shadow can fall: most of the sheet, and there nothing is looked up. */
+  bare?: string;
   /** Adds to totalEmissiveRadiance. */
   glow?: string;
   key: string;
@@ -49,10 +55,13 @@ export function surface(o: Surface): MeshStandardMaterial {
     head = '',
     tint = '',
     rough = '',
+    metal = '',
+    turn = '',
     shade = '',
     glow = '',
     bump = '',
     soft = '1.9',
+    bare = '',
     key,
     ...rest
   } = o;
@@ -71,14 +80,15 @@ export function surface(o: Surface): MeshStandardMaterial {
       )
       .replace(
         '#include <shadowmap_pars_fragment>',
-        `#include <shadowmap_pars_fragment>\n${shadow(soft)}`,
+        `#include <shadowmap_pars_fragment>\n${shadow(soft, bare)}`,
       )
       .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace('#include <color_fragment>', `#include <color_fragment>\n{${tint}}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{${rough}}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n{${metal}}`)
       .replace(
         '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>\n${bump && RELIEF}`,
+        `#include <normal_fragment_maps>\n${bump && RELIEF}{${turn}}`,
       )
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{${glow}}`)
       .replace(
@@ -95,10 +105,11 @@ export function surface(o: Surface): MeshStandardMaterial {
  * The stock filter turns its few samples by noise, which shows as grain on white. This one takes more
  * samples in a fixed pattern, and each surface says how soft its shadow is at this point.
  */
-const shadow = (soft: string): string => /* glsl */ `
+const shadow = (soft: string, bare: string): string => /* glsl */ `
 float fall(sampler2DShadow map,vec2 size,float strength,float bias,float radius,vec4 c){
   c.xyz/=c.w;c.z+=bias;
   if(min(min(c.x,1.-c.x),min(c.y,1.-c.y))<0.||c.z>1.)return 1.;
+  ${bare && `if(${bare})return 1.;`}
   float wide=${soft},sum=0.;
   for(int i=0;i<SHADOW_TAPS;i++)sum+=texture(map,vec3(c.xy+vogelDiskSample(i,SHADOW_TAPS,.7)*wide/size,c.z));
   return mix(1.,sum/float(SHADOW_TAPS),strength);
@@ -118,11 +129,13 @@ const RELIEF = /* glsl */ `{
   normal=normalize(abs(det)*normal-g);
 }`;
 /** How much of a detail of this size, in metres, survives at the present distance. */
-const FADE = 'float px=max(length(fwidth(vL)),1e-6);';
+export const FADE = 'float px=max(length(fwidth(vL)),1e-6);';
 /** Paint baked on steel: a low orange peel with fine grit in it. */
 export const POWDER = `${FADE}if(px>.0009)return 0.;return .000034*n3(p*820.)*(1.-smoothstep(.0003,.0009,px))+.000016*n3(p*2600.)*(1.-smoothstep(.0001,.0003,px));`;
 /** Spark texture of a mould: finer and sharper than paint. */
-export const MOULD = `${FADE}if(px>.001)return 0.;return .000022*n3(p*2100.)*(1.-smoothstep(.00014,.0004,px))+.000024*n3(p*700.)*(1.-smoothstep(.0003,.001,px));`;
+export const GRAIN =
+  'if(px>.001)return 0.;float grain=.000022*n3(p*2100.)*(1.-smoothstep(.00014,.0004,px))+.000024*n3(p*700.)*(1.-smoothstep(.0003,.001,px));';
+export const MOULD = `${FADE}${GRAIN}return grain;`;
 
 /** Fingers and packing leave plastic a little uneven. */
 export const WORN = 'roughnessFactor+=(fbm(vL*85.)-.5)*.16;';
@@ -187,6 +200,12 @@ export const POINTER = (half: number, from: number, to: number, low: number): st
   float line=(1.-smoothstep(${h}-lw,${h}+lw,abs(vL.x)))*smoothstep(${a}-ld,${a}+ld,-vL.z)
     *(1.-smoothstep(${b}-ld,${b}+ld,-vL.z))*step(${y},vL.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.85,.82),line);`;
+};
+/** The same line as a groove: paint lies in the moulding, a sixth of a millimetre deep, and has two edges. */
+export const GROOVE = (half: number, from: number, to: number, low: number): string => {
+  const [h, a, b, y] = [half, from, to, low].map((v) => v.toFixed(5));
+  return `-.00016*(1.-smoothstep(${h}-.00012,${h}+.0001,abs(p.x)))*smoothstep(${a}-.0002,${a}+.0002,-p.z)
+    *(1.-smoothstep(${b}-.0002,${b}+.0002,-p.z))*step(${y},p.y)*(1.-smoothstep(.0002,.0007,px))`;
 };
 /** Occlusion baked from above and laid on by position. */
 export const FROM_ABOVE = (w: number, d: number): string =>

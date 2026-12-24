@@ -43,6 +43,9 @@ test('the red knob retunes the page and sounds while it is held', async ({ page 
   const knob = page.locator('.panel [data-ctl=detune]');
   await expect(knob).toHaveAttribute('aria-valuetext', '7 cents');
   if (wide(page)) {
+    // silent until it is asked to sound
+    await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-sound]').click();
     const b = await knob.boundingBox();
     if (!b) throw new Error('the knob is not on screen');
     const x = b.x + b.width / 2;
@@ -75,6 +78,59 @@ test('at zero the page becomes one word, waits and gives everything back', async
   await expect(page.locator('.z-done')).toHaveText(/One|one/);
   await expect(knob).toHaveAttribute('aria-valuetext', '0 cents');
   await expect(page.locator('main')).toHaveCSS('opacity', '1');
+});
+
+test('the end of the page brings the voices to zero by itself, and leaving gives them back', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForFunction(() => document.documentElement.matches('.gl:not(.tuning)'));
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  await expect(page.locator('.tuned')).toHaveCount(1);
+  await expect(page.locator('.tuned')).toHaveCount(0, { timeout: 12_000 });
+  await expect(page.locator('.r-c')).toContainText('0');
+  await expect(page.locator('.z-done')).not.toBeEmpty();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('.r-c')).toContainText('7');
+});
+
+test('zero holds the page still: a wheel that goes on turning saves nothing up', async ({
+  page,
+}) => {
+  test.skip(!wide(page) || test.info().project.name !== 'chromium', 'needs a wheel');
+  await page.goto('./');
+  await ready(page);
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('[data-shot=back]');
+    scrollTo({ top: (el?.offsetTop ?? 0) + innerHeight, behavior: 'instant' });
+  });
+  await page.waitForTimeout(600);
+  await page.locator('.panel [data-ctl=detune]').focus();
+  await page.keyboard.press('Home');
+  // Home on the knob is zero cents, not the top of the page
+  await expect(page.locator('.tuned')).toHaveCount(1);
+  const y = await page.evaluate(() => scrollY);
+  await page.mouse.move(700, 400);
+  while (await page.evaluate(() => document.documentElement.matches('.fixed')))
+    await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(700);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(260);
+});
+
+test('the sound is asked for, remembered and switched off with one press', async ({ page }) => {
+  await page.goto('order/');
+  await ready(page);
+  const key = page.locator('[data-sound]');
+  await expect(key).toBeInViewport();
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  await key.click();
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('specs/');
+  await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-sound]').click();
+  await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('./');
+  await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('keys, sequencer and piano keys play', async ({ page }) => {
@@ -138,6 +194,37 @@ test('menu holds the focus and gives it back', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#menu')).toBeHidden();
   await expect(open).toBeFocused();
+});
+
+test('the menu keeps the place, and the page one is on goes to its beginning', async ({ page }) => {
+  await page.goto('./');
+  await ready(page);
+  await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
+  await page.waitForTimeout(400);
+  const y = await page.evaluate(() => scrollY);
+  await page.locator('.menu-open').click();
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  await page.locator('.menu-open').click();
+  await page.locator('#menu [aria-current]').click();
+  await expect(page.locator('#menu')).toBeHidden();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the language pressed twice comes back to where it was, whole', async ({ page }) => {
+  await page.goto('./');
+  await ready(page);
+  const key = page.locator('.bar [data-lang]');
+  await key.hover();
+  await key.click();
+  await key.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).not.toHaveClass(/retune/);
+  await expect(page.locator('.turning')).toHaveCount(0);
+  await expect(page.locator('.menu-open')).toHaveAttribute('aria-label', 'Menu');
 });
 
 test('languages', async ({ browser, page }) => {

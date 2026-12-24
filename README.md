@@ -28,7 +28,7 @@ Node 22 or newer. The tests need `npx playwright install chromium webkit`.
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/content`, `src/pages` | Words in two languages and the HTML made from them at build time                               |
 | `src/state`                | One instrument: fifteen knobs and sixteen steps. The model, the drawings and the sound read it |
-| `src/audio`                | Two oscillators, filter, envelope, sequencer, the click of a key                               |
+| `src/audio`                | Two oscillators, filter, envelope, sequencer, the hum of the circuit, the sounds of the case   |
 | `src/gl`                   | One scene for the whole site: the device, the paper with two gratings, the two printing plates |
 | `src/motion`               | One frame loop that falls asleep, and the director that turns scroll and knobs into a frame    |
 | `src/ui`                   | Intro, menu, change of language, knobs, order form                                             |

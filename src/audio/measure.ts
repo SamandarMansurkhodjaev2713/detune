@@ -2,6 +2,9 @@ import { type Panel, START } from '../state/params';
 import { Engine } from './engine';
 import { PATCHES, RIFF, RIFF_STEP } from './patches';
 import { patchNote } from './player';
+import { Bed } from './bed';
+import { Out } from './out';
+import { ALL, strokes } from './touch';
 import { unison } from './unison';
 import { HUSH } from '../motion/moment';
 import { midiHz } from '../state/params';
@@ -24,10 +27,11 @@ const db = (v: number): number => 20 * Math.log10(Math.max(v, 1e-7));
 async function render(
   seconds: number,
   panel: Panel,
-  play: (e: Engine) => number[],
+  play: (e: Engine, to: AudioNode) => number[],
 ): Promise<{ x: Float32Array; edges: number[] }> {
   const ctx = new OfflineAudioContext(2, RATE * seconds, RATE);
-  const edges = play(new Engine(ctx, panel));
+  const out = new Out(ctx, 1);
+  const edges = play(new Engine(ctx, panel, out.in), out.in);
   return { x: (await ctx.startRendering()).getChannelData(0), edges };
 }
 
@@ -143,10 +147,62 @@ export async function all(): Promise<Reading[]> {
   out.push(
     read(
       'zero, two voices as one',
-      await render(6, { ...START, detune: 0 }, (e) => {
-        unison(e.ctx, 110, 0);
+      await render(6, { ...START, detune: 0 }, (e, to) => {
+        unison(e.ctx, 110, 0, to);
         return [HUSH];
       }),
+    ),
+  );
+  return out;
+}
+
+/** The ground of three places, every stroke of the case, and the worst that can come together. */
+export async function around(): Promise<Reading[]> {
+  const out: Reading[] = [];
+  for (const scene of ['hero', 'apart', 'zero'])
+    out.push(
+      read(
+        `ground, ${scene}`,
+        await render(6, START, (e, to) => {
+          const bed = new Bed(e.ctx, to);
+          bed.give(1, 0.3);
+          bed.set(scene, 7, 1, 1);
+          return [];
+        }),
+      ),
+    );
+  for (const kind of ALL)
+    out.push(
+      read(
+        `stroke, ${kind}`,
+        await render(2, START, (e, to) => {
+          strokes(e.ctx, to, kind, 0.1);
+          return [];
+        }),
+      ),
+    );
+  out.push(
+    read(
+      'everything at once',
+      await render(
+        3,
+        {
+          ...START,
+          levelA: 1,
+          levelB: 1,
+          cutoff: 1,
+          resonance: 1,
+          drive: 1,
+          attack: 0,
+          sustain: 1,
+        },
+        (e, to) => {
+          new Bed(e.ctx, to).give(1, 0.05);
+          e.on({ hz: 110 }, 0.05);
+          for (const kind of ALL) strokes(e.ctx, to, kind, 1);
+          return [];
+        },
+      ),
     ),
   );
   return out;

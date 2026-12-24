@@ -11,6 +11,7 @@ import { lost } from './ui/lost';
 import { menu } from './ui/menu';
 import { chosenSide, order } from './ui/order';
 import { patches } from './ui/patches';
+import { sound } from './ui/sound';
 import { tongue } from './ui/tongue';
 import { word } from './ui/word';
 import { zero } from './ui/zero';
@@ -37,6 +38,7 @@ order((side) => {
   director.touch();
 });
 tongue(director);
+sound(director);
 const opening = intro(director);
 loop.add(() => {
   player.sync();

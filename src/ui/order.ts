@@ -1,4 +1,5 @@
 import type { Side } from '../gl/materials';
+import { touch } from '../audio/touch';
 import { calm } from '../motion/loop';
 import { keep, recall } from '../state/store';
 import { $, print, t } from './dom';
@@ -62,6 +63,7 @@ export function order(dress: (side: Side) => void): void {
     keep('order', o);
   };
   const error = (text: string): void => {
+    if (text) touch('no');
     say('#mail-e', text);
     if (text) mail?.setAttribute('aria-invalid', 'true');
     else mail?.removeAttribute('aria-invalid');
@@ -96,6 +98,7 @@ export function order(dress: (side: Side) => void): void {
         if (refuse?.checked && o.batch === '1') {
           refuse.checked = false;
           say('.pay-e', t.order.declined);
+          touch('no');
           button?.focus();
           return;
         }
@@ -107,6 +110,7 @@ export function order(dress: (side: Side) => void): void {
   let placed: Order | null = null;
   const finish = (o: Order): void => {
     receipt(o);
+    touch('done');
     placed = o;
     form.hidden = true;
     done.hidden = false;

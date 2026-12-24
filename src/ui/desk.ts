@@ -22,10 +22,16 @@ export function desk(): void {
   piano();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && d1.sounding) player.stop();
+    player.away(document.hidden);
   });
 
+  let was = '';
   const show = (): void => {
     const c = cents(d1.panel);
+    const { hz: note, sounding, running, panel } = d1;
+    const now = [t.lang, c, panel.octaveA, note, sounding, running, player.patch].join();
+    if (now === was) return;
+    was = now;
     const hz = d1.hz * 2 ** octave(d1.panel.octaveA);
     const { shown, by } = fold(beats(hz, c));
     const b = t.num(shown * by, 1);

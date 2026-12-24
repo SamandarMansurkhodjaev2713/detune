@@ -4,6 +4,7 @@ import {
   PlaneGeometry,
   type Texture,
   Vector2,
+  Vector3,
   Vector4,
 } from 'three';
 import { colour, INK, RED, surface, tex } from './materials';
@@ -26,6 +27,11 @@ export class Paper {
     uCentre: { value: new Vector2(0.09, -0.2) },
     uPitch: { value: 0.0024 },
     uShade: { value: 1 },
+    /** The number of a step: where, which field of the atlas, and how it is printed. */
+    uNum: { value: null as Texture | null },
+    uNumAt: { value: new Vector4(0, 0, 1, 1) },
+    uNumOf: { value: new Vector2() },
+    uNumInk: { value: new Vector3() },
   };
 
   constructor(ao: Texture) {
@@ -34,7 +40,10 @@ export class Paper {
       color: '#ffffff',
       roughness: 0.94,
       // a shadow is sharp where it leaves the instrument and loses its edge on the way
-      soft: 'mix(1.6,11.,smoothstep(0.,.075,length(max(abs(vW.xz)-vec2(.186,.094),0.))))',
+      // (parts lifted off the case throw a wider one)
+      soft: 'mix(1.6,11.+17.*(1.-uShade),smoothstep(0.,.075,length(max(abs(vW.xz)-vec2(.186,.094),0.))))',
+      // the sun stands at 45 degrees, so a shadow is as long as the instrument is high
+      bare: 'length(max(abs(vW.xz)-vec2(.186,.094),0.))>.056+.3*(1.-uShade)',
       uniforms: {
         ...this.u,
         uAo: tex(ao),
@@ -42,7 +51,7 @@ export class Paper {
         uRedC: { value: colour(RED) },
       },
       head: /* glsl */ `
-uniform sampler2D uAo; uniform vec4 uRect; uniform vec2 uCentre; uniform vec3 uInkC,uRedC;
+uniform sampler2D uAo,uNum; uniform vec4 uRect,uNumAt; uniform vec2 uNumOf; uniform vec3 uNumInk; uniform vec2 uCentre; uniform vec3 uInkC,uRedC;
 uniform float uInk,uFrom,uTo,uK,uApart,uBeat,uCut,uPeak,uPitch,uShade;
 float phase(float m,vec2 p,float red){
   float q=1.+uApart*red, on=min(1.,uApart*40.);
@@ -55,6 +64,11 @@ float thick(float m,vec2 p){
   // rings are harmonics: the outer ones go first when the filter shuts
   float r=length(p-uCentre)/.21;
   return uInk*(1.-smoothstep(uCut-.12,uCut+.05,r))+uPeak*.3*exp(-pow((r-uCut)/.05,2.))*step(.01,uInk);
+}
+// the atlas is small, so an edge is cut anew at the size it is seen
+float digit(vec2 q){
+  float s=texture2D(uNum,(uNumOf+.5+.5*clamp(q,-1.,1.))*.25).r, w=max(fwidth(s)*.7,.02);
+  return smoothstep(.5-w,.5+w,s)*step(max(abs(q.x),abs(q.y)),1.);
 }
 float cover(float f,float d,out float far){
   float w=fwidth(f), t=abs(fract(f)-.5)*2.; far=smoothstep(.28,.6,w);
@@ -71,6 +85,12 @@ float cover(float f,float d,out float far){
   vec2 e=fwidth(p)*.7;
   vec2 i=smoothstep(uRect.xy-e,uRect.xy+e,p)*(1.-smoothstep(uRect.zw-e,uRect.zw+e,p));
   float on=i.x*i.y; A*=on; R*=on;
+  if(uNumInk.x>.001){
+    vec2 q=vec2(p.x-uNumAt.x,uNumAt.y-p.y)/uNumAt.zw; float f1,f2;
+    float a1=cover(a,.42,f1), b1=cover(b,.42,f2); a1=mix(a1,.42,f1); b1=mix(b1,.42,f2);
+    float NA=digit(q)*mix(a1,1.,uNumInk.y)*uNumInk.x, NB=digit(q-vec2(uNumInk.z,-uNumInk.z*.35))*mix(b1,1.,uNumInk.y)*uNumInk.x;
+    A=max(A,NA); R=max(R*(1.-NA),NB*(1.-A));
+  }
   // ink soaks in unevenly, so a large black is never quite flat
   float soak=.93+.07*n3(vec3(p*1500.,5.)); A*=soak; R*=soak;
   float grain=.985+.03*n3(vec3(p*1900.,1.));

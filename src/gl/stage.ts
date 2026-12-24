@@ -11,10 +11,13 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import type { Figure } from '../motion/figure';
 import type { Field } from '../motion/moment';
 import { FACE, SPOTS } from '../state/layout';
 import { Device } from './device';
+import { figures } from './figures';
 import type { Side } from './materials';
+import { breath } from './model';
 import { Paper } from './paper';
 import { Plates } from './plates';
 import { room } from './room';
@@ -40,15 +43,14 @@ export interface Frame {
   peak: number;
   /** Rings over the whole picture, on the way to zero and at it. */
   field: Field;
+  /** The number of a step on the paper. */
+  figure: Figure;
   /** How much further apart the layers go: an upright window has the height for it. */
   spread: number;
 }
 const BIG = SPOTS.find((s) => s.id === 'detune');
 const FOV = 24;
 const RAD = Math.PI / 180;
-/** Lets the page answer between two heavy steps of loading. */
-const breath = (): Promise<void> => new Promise((done) => setTimeout(done));
-
 /** One scene, one renderer, one camera for the whole site. */
 export class Stage {
   readonly device = new Device();
@@ -71,6 +73,7 @@ export class Stage {
   /** The part of the canvas, by side, that the scene is drawn in before it is spread over all of it. */
   private part = 1;
   private fit = 1;
+  private grabbing = false;
   /** What the last drawn scene looked like, and whether its copy is there to be used again. */
   private shown = '';
   private kept = false;
@@ -138,6 +141,11 @@ export class Stage {
     this.scene.environment = this.env;
     this.scene.environmentIntensity = 0.62;
     this.paper = new Paper(aoFloor);
+    if (document.querySelector('.sequence')) {
+      const atlas = figures();
+      this.paper.u.uNum.value = atlas;
+      this.maps.push(atlas);
+    }
     await this.device.load(`${base}models/d1.glb`, { print, aoPanel, aoBoard });
     await breath();
     this.device.dress(side, true);
@@ -146,12 +154,26 @@ export class Stage {
     this.device.pose(1);
     this.resize();
     await this.gl.compileAsync(this.scene, this.camera);
+    await this.plates.prepare(this.gl);
     for (const t of this.maps) {
       await breath();
       this.gl.initTexture(t);
     }
+    // the parts go to the graphics card one at a time, in a corner nobody sees
+    this.gl.setViewport(0, 0, 8, 8);
+    const parts = this.device.root.children.filter((o) => o.visible);
+    for (const o of parts) o.visible = false;
+    for (const o of parts) {
+      await breath();
+      o.visible = true;
+      this.gl.shadowMap.needsUpdate = true;
+      this.gl.render(this.scene, this.camera);
+      o.visible = false;
+    }
+    for (const o of parts) o.visible = true;
+    this.gl.setViewport(0, 0, this.w, this.h);
     await breath();
-    // one complete frame nobody sees: shadows, buffers and the plates are ready before anything moves
+    // one complete frame: shadows, buffers and the plates are ready before anything moves
     this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.camera);
     await breath();
@@ -170,6 +192,24 @@ export class Stage {
     this.gl.setPixelRatio(this.sharp);
     this.gl.setSize(w, h, false);
     this.shown = '';
+  }
+
+  /** The next drawn frame is kept, to be covered by another picture. */
+  grab(): void {
+    this.grabbing = true;
+  }
+
+  /** The next picture is printed over the kept one; `from` is 1 when it comes from below. */
+  cover(from: number): void {
+    this.plates.from = from;
+    this.plates.wipe = 0;
+  }
+
+  /** Moves the roller of a jump. True while it is under way. */
+  roll(dt: number): boolean {
+    if (this.plates.wipe >= 1) return false;
+    this.plates.wipe = Math.min(1, this.plates.wipe + dt / 0.46);
+    return true;
   }
 
   /** Asks for a coarser picture while something moves. */
@@ -242,6 +282,12 @@ export class Stage {
     u.uBeat.value = f.beat;
     u.uCut.value = f.cut;
     u.uPeak.value = f.peak;
+    const n = f.figure;
+    if (u.uNum.value) {
+      u.uNumAt.value.set(...n.at);
+      u.uNumOf.value.set(n.is % 4, 3 - Math.floor(n.is / 4));
+      u.uNumInk.value.set(n.on, n.loud, n.shift);
+    }
     this.plates.part = this.part;
     this.plates.black.set(...f.black);
     this.plates.red.set(...f.red);
@@ -265,7 +311,17 @@ export class Stage {
       y,
       u.uRect.value.w,
     ];
-    const view = [...look, u.uInk.value, f.detune, f.beat, f.cut, f.peak, this.part].join();
+    const print = n.on ? [n.is, n.loud, n.shift, n.on, n.at[0]] : [];
+    const view = [
+      ...look,
+      ...print,
+      u.uInk.value,
+      f.detune,
+      f.beat,
+      f.cut,
+      f.peak,
+      this.part,
+    ].join();
     const same = !moved && view === this.shown && this.plates.needed && this.kept;
     this.shown = view;
     this.kept = this.plates.needed;
@@ -275,6 +331,8 @@ export class Stage {
       this.gl.setViewport(0, 0, this.w, this.h);
     }
     this.plates.draw(this.gl, same);
+    if (this.grabbing) this.plates.grab(this.gl);
+    this.grabbing = false;
   }
 
   get cost(): { calls: number; triangles: number; textures: number } {

@@ -1,7 +1,10 @@
 import { d1 } from '../state/instrument';
 import { midiHz, START } from '../state/params';
 import { Engine } from './engine';
-import { HUSH } from '../motion/moment';
+import { HUSH, LEAVE } from '../motion/moment';
+import { keep, recall } from '../state/store';
+import { Bed } from './bed';
+import { Out } from './out';
 import { unison } from './unison';
 import { type Patch, RIFF, RIFF_STEP } from './patches';
 
@@ -16,7 +19,14 @@ interface Job {
 class Player {
   engine: Engine | null = null;
   patch = '';
-  private ctx: AudioContext | null = null;
+  ctx: AudioContext | null = null;
+  out: Out | null = null;
+  /** What the visitor has said about sound: yes, no, or nothing yet. */
+  wish = recall<boolean>('sound');
+  private bed: Bed | null = null;
+  private plucked = 0;
+  /** Zero lasts until then, seconds of the sound card: a released key does not bring the ground back. */
+  private hushed = 0;
   private job: Job | null = null;
   private timer = 0;
   private ahead: { t: number; key: number }[] = [];
@@ -29,19 +39,81 @@ class Player {
     if (!this.ctx) {
       if (!('AudioContext' in window)) return null;
       this.ctx = new AudioContext({ latencyHint: 'interactive' });
-      this.engine = new Engine(this.ctx, d1.panel);
+      this.out = new Out(this.ctx);
+      this.engine = new Engine(this.ctx, d1.panel, this.out.in);
+      this.bed = new Bed(this.ctx, this.out.in);
+      this.bed.give(1, 0.9);
+      // it starts a little after it is asked to, and the page may be asleep by then
+      this.ctx.addEventListener('statechange', () => document.dispatchEvent(new Event('sound')));
       d1.subscribe(() => this.engine?.set(d1.panel));
     }
     if (this.ctx.state !== 'running') void this.ctx.resume();
+    if (!this.wish) this.say(true);
+    this.out?.open(true);
     return this.engine;
   }
 
-  get context(): AudioContext | null {
-    return this.ctx;
+  get awake(): boolean {
+    return this.wish === true && this.ctx?.state === 'running';
   }
 
-  get awake(): boolean {
-    return this.ctx?.state === 'running';
+  /** The switch in the top row. */
+  turn(on: boolean): void {
+    if (on) this.wake();
+    else {
+      this.say(false);
+      this.stop();
+      this.out?.open(false);
+      const ctx = this.ctx;
+      // nothing is worked out for a loudspeaker that is off
+      setTimeout(() => {
+        if (!this.wish) void ctx?.suspend();
+      }, 260);
+    }
+  }
+
+  private say(on: boolean): void {
+    this.wish = on;
+    keep('sound', on);
+    document.dispatchEvent(new Event('sound'));
+  }
+
+  /** Another tab: the sound leaves with the page and comes back with it. */
+  away(hidden: boolean): void {
+    if (!this.ctx || !this.wish) return;
+    this.out?.open(!hidden, hidden ? 0.05 : 0.3);
+    const ctx = this.ctx;
+    if (hidden)
+      setTimeout(() => {
+        if (document.hidden) void ctx.suspend();
+      }, 320);
+    else void ctx.resume();
+  }
+
+  /** The next page is on its way: the sound goes with this one, without a cut. */
+  leave(): void {
+    this.out?.open(false, 0.02);
+  }
+
+  /** Back again, and the browser had kept the page. */
+  back(): void {
+    this.out?.open(this.wish === true, 0.2);
+  }
+
+  /** The ground under the page changes with the place and with what the scroll does there. */
+  ground(scene: string, cents: number, level: number, bright: number): void {
+    if (this.awake) this.bed?.set(scene, cents, level, bright);
+  }
+
+  /** One step of the row, played by the scroll. */
+  pluck(step: number): void {
+    const e = this.engine;
+    if (!e || !this.ctx || !this.awake || !d1.steps[step]) return;
+    const t = this.ctx.currentTime;
+    if (t - this.plucked < 0.05) return;
+    this.plucked = t;
+    e.on({ hz: midiHz(RIFF[step] ?? 45) }, t + 0.003);
+    e.off(t + RIFF_STEP * 0.72);
   }
 
   hold(midi = 57): void {
@@ -123,13 +195,20 @@ class Player {
     const t = this.ctx.currentTime;
     e.hush(true, 0.02);
     e.hush(false, 0.5, t + HUSH + 0.6);
-    this.cut = unison(this.ctx, d1.hz / 2, t);
+    this.bed?.give(0, 0.04);
+    this.bed?.give(1, 0.8, t + LEAVE);
+    this.hushed = t + LEAVE;
+    this.cut = unison(this.ctx, d1.hz / 2, t, this.out?.in);
   }
 
   /** The visitor did not want to wait. */
   untuned(): void {
     this.cut?.();
-    if (this.cut) this.engine?.hush(false, 0.12);
+    if (this.cut) {
+      this.engine?.hush(false, 0.12);
+      this.bed?.give(1, 0.4);
+      this.hushed = 0;
+    }
     this.cut = null;
   }
 
@@ -180,6 +259,7 @@ class Player {
 
   private mark(): void {
     d1.sounding = this.held || this.job !== null;
+    if ((this.ctx?.currentTime ?? 0) >= this.hushed) this.bed?.give(d1.sounding ? 0.25 : 1);
     d1.changed();
   }
 }

@@ -1,10 +1,10 @@
 # Sound
 
-Nothing sounds until it is asked to: by the red knob, the sound row, a key, a patch or the sequencer. There are no recordings. The audio engine is created on the first press.
+Nothing sounds until it is asked to: by the switch in the top row, the sound row, a patch or the sequencer. The switch is on every page, says what it does, is remembered and turns everything off with one press. There are no recordings; all of it is worked out in the browser, and the audio engine is created on the first press.
 
 ## Circuit
 
-Two oscillators, a soft clipper, a four-pole low-pass filter (two 12 dB stages), an amplifier. One envelope opens the amplifier and moves the filter. A one-second room is mixed in at a fifth. The way out ends in a soft ceiling at 0.74 of full scale.
+Two oscillators, a soft clipper, a four-pole low-pass filter (two 12 dB stages), an amplifier. One envelope opens the amplifier and moves the filter. A one-second room is mixed in at a fifth. The way out ends in a soft ceiling.
 
 - **Detune** goes to the second oscillator's `detune` in cents. Moiré, text and sound read the same number.
 - **No clicks.** The oscillators never stop, a note is only the envelope opening. The envelope is a chain of exponentials whose value is known at any moment, so a new note starts from where the last one was. Two poles at 95 Hz round its corners. A change of waveform happens in a 30 ms dip.
@@ -14,9 +14,28 @@ Two oscillators, a soft clipper, a four-pole low-pass filter (two 12 dB stages),
 
 While a hand brings the red knob down the beat slows from one a second to none. At zero whatever was sounding is let go within a tenth of a second and for a second and a half there is nothing. Then both oscillators sound at the same pitch, four beats 0.6 s apart, and the filter opens and shuts with each. The envelope of this note is the curve that sends the waves through the lines on the page, so sound and picture cannot drift apart. Without sound switched on the same thing happens in silence.
 
-## The thing itself
+## The ground
 
-Keys of the page and of the panel land with a short plastic click, switches fall into the next position with a drier one. Both are heard only after the visitor has asked for sound, and stay well under the notes. The knobs that glide make no noise.
+An instrument that is switched on hums. Two voices leak through the circuit at 220 Hz and beat as often as the readout says, because the red knob tunes them too. Each part of the page is another distance to the circuit: duller at the filter's shut end, as loud as the note under the pen in the envelope, full of mains and hiss where the lid is off, a transformer at the sockets. At zero there is nothing. It steps back behind every note and leaves with the tab.
+
+## The case
+
+Everything else is the body of the instrument: noise and a low tone through a filter, one to sixty milliseconds long, never twice at the same pitch or loudness.
+
+| Heard                                    | When                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| A tick                                   | A knob passes a mark of its scale; the red one has a mark for every cent |
+| The same, a third as loud                | The scroll turns the knob                                                |
+| A drier click with a body                | A switch falls into its place; the red knob falls into zero              |
+| A key, down and up                       | Every button of the page and of the panel                                |
+| A thud and two sheets sliding            | The menu; shutting it ends with the thud                                 |
+| A jack: tip, collar, a moment of hum     | The language                                                             |
+| Two voices that find each other in 0.4 s | An order has gone through                                                |
+| Two voices that go apart                 | A field to correct, a refused card                                       |
+| One pass of a roller                     | A jump over a part of the page                                           |
+| The riff, one note a step                | The scroll walks along the sixteen keys                                  |
+
+Everything goes through one switch and one ceiling at −9 dB of full scale. The switch opens and shuts in tens of milliseconds, so it never clicks.
 
 ## Measured
 

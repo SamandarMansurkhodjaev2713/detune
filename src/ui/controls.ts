@@ -4,7 +4,6 @@ import { d1 } from '../state/instrument';
 import { SPOTS } from '../state/layout';
 import { type Knob, KNOBS, START, STOPS } from '../state/params';
 import { $, $$, t } from './dom';
-import { hint } from './hint';
 import { valueText } from './values';
 
 const isKnob = (s: string | undefined): s is Knob => KNOBS.includes(s as Knob);
@@ -44,14 +43,24 @@ export function controls(): void {
   show();
 }
 
-let shown = '';
+let tongue = '';
+let was: Partial<Record<Knob, number>> = {};
+let row = '';
+/** Only what has turned is written: the scroll turns knobs too, and it does so in every frame. */
 function show(): void {
-  const key = JSON.stringify([t.lang, d1.panel, d1.steps]);
-  if (key === shown) return;
-  shown = key;
+  if (tongue !== t.lang) was = {};
+  tongue = t.lang;
+  const turned = new Set(KNOBS.filter((k) => was[k] !== d1.panel[k]));
+  was = { ...d1.panel };
+  const steps = d1.steps.join();
+  if (steps !== row)
+    for (const b of $$('[data-step]'))
+      b.setAttribute('aria-pressed', String(d1.steps[Number(b.dataset.step)] ?? false));
+  row = steps;
+  if (!turned.size) return;
   for (const el of $$('[data-ctl]')) {
     const id = el.dataset.ctl;
-    if (!isKnob(id)) continue;
+    if (!isKnob(id) || !turned.has(id)) continue;
     const text = valueText(id, d1.panel);
     el.setAttribute('aria-valuenow', String(Math.round(d1.panel[id] * 100)));
     el.setAttribute('aria-valuetext', text);
@@ -61,15 +70,13 @@ function show(): void {
   }
   for (const r of $$<HTMLInputElement>('[data-knob]')) {
     const id = r.dataset.knob;
-    if (!isKnob(id)) continue;
+    if (!isKnob(id) || !turned.has(id)) continue;
     r.value = String(Math.round(d1.panel[id] * 100));
     const text = valueText(id, d1.panel);
     r.setAttribute('aria-valuetext', text);
     const o = $(`#o-${id}`);
     if (o) o.textContent = text;
   }
-  for (const b of $$('[data-step]'))
-    b.setAttribute('aria-pressed', String(d1.steps[Number(b.dataset.step)] ?? false));
 }
 
 function knob(el: HTMLElement, id: Knob): void {
@@ -78,7 +85,6 @@ function knob(el: HTMLElement, id: Knob): void {
   let last: { x: number; y: number; a: number } | null = null;
   let raw = 0;
   let wait = 0;
-  let asleep = false;
   const angleAt = (e: PointerEvent): number => {
     const b = el.getBoundingClientRect();
     const y = e.clientY - b.top - b.height / 2;
@@ -93,12 +99,14 @@ function knob(el: HTMLElement, id: Knob): void {
     raw = d1.panel[id];
     if (!big || d1.running || player.patch) return;
     // a finger may be about to scroll, so the note waits a moment to see which it is
+    // the page is silent until the visitor asks for sound; the switch shows where it is
+    if (!player.wish) document.dispatchEvent(new Event('ask'));
+    if (!player.awake) return;
     if (e.pointerType === 'mouse') player.hold();
-    else if (player.awake)
+    else
       wait = window.setTimeout(() => {
         player.hold();
       }, 110);
-    else asleep = true;
   });
   el.addEventListener('pointermove', (e) => {
     if (!last) return;
@@ -117,16 +125,13 @@ function knob(el: HTMLElement, id: Knob): void {
     // a switch falls from one place into the next, a knob only glides
     if (was !== d1.panel[id] && !big && STOPS[id]) touch('notch');
   });
-  const end = (e: PointerEvent): void => {
+  const end = (): void => {
     if (!last) return;
     last = null;
     delete el.dataset.held;
     clearTimeout(wait);
     if (!big) return;
     player.release();
-    // browsers let a page make sound only after a finished tap, so the first touch unlocks it
-    if (asleep && e.type === 'pointerup' && player.wake()) hint(t.desk.unlocked);
-    asleep = false;
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);

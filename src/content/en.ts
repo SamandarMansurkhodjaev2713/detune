@@ -37,6 +37,7 @@ export const en = {
   home: 'D-1, home',
   menu: 'Menu',
   close: 'Close',
+  audio: 'Sound',
   nav: { home: 'Instrument', sound: 'Patches', specs: 'Specs', order: 'Pre-order' },
   preorder: 'Pre-order, €1,290',
   preorderShort: 'Pre-order',
@@ -57,7 +58,7 @@ export const en = {
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
     hint: 'Slide left, to zero',
-    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Hold it to hear two voices argue, turn it to zero to make them agree.',
+    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Switch the sound on and two voices argue. Turn the knob to zero and they agree.',
   },
   play: {
     title: 'It works. Play it',
@@ -79,11 +80,11 @@ export const en = {
   },
   envelope: {
     title: 'Envelope',
-    body: 'This black shape is the note: how fast it rises, where it settles, how long it takes to leave.',
+    body: 'The note is printed as it plays: how fast it rises, where it settles, how long it takes to leave.',
   },
   sequence: {
     title: 'Sixteen steps',
-    body: 'No screen. Red keys play, white keys rest. Press a few while it runs.',
+    body: 'No screen. Your scroll plays the row: red keys sound, white keys rest. Press a few on the way.',
   },
   apart: {
     title: 'One circuit, twice',

@@ -1,4 +1,5 @@
 import type { Director } from '../motion/director';
+import { touch } from '../audio/touch';
 import { calm, loop } from '../motion/loop';
 import { d1 } from '../state/instrument';
 import { $, speak, t } from './dom';
@@ -46,6 +47,7 @@ export function tongue(director: Director): void {
 
   let here = location.pathname;
   let busy = false;
+  let again = false;
   const turn = async (url: string, push: boolean): Promise<void> => {
     if (busy) return;
     busy = true;
@@ -59,13 +61,20 @@ export function tongue(director: Director): void {
     } finally {
       busy = false;
     }
+    if (again) {
+      again = false;
+      void turn(link.href, true);
+      return;
+    }
     // back was pressed while the plates were still moving
     if (here !== location.pathname) void turn(location.href.replace(/#.*/, ''), false);
   };
   link.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     e.preventDefault();
-    void turn(link.href, true);
+    // pressed while the words are still changing: they finish and go back
+    if (busy) again = !again;
+    else void turn(link.href, true);
   });
   addEventListener('popstate', () => {
     if (location.pathname !== here) void turn(location.href.replace(/#.*/, ''), false);
@@ -88,6 +97,7 @@ async function swap(doc: Document, url: string, director: Director): Promise<voi
       el.classList.add('turning');
     }
   }
+  touch('plug');
   if (lit.length) {
     root.classList.add('retune');
     slip(director);

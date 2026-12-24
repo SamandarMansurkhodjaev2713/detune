@@ -18,6 +18,8 @@ export function tunedWord(there: boolean): { open: () => void; shut: (ms: number
   copy.className = 'word';
   copy.style.cssText = word.style.cssText;
   copy.innerHTML = word.innerHTML;
+  // the letters of the page are told where their plates lie, these listen to the word
+  for (const l of copy.children) l.removeAttribute('style');
   box.append(copy);
   document.body.append(box);
   box.animate(

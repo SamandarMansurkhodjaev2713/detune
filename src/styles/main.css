@@ -231,7 +231,70 @@ h2.two {
   transform: translate(calc(var(--dx) * 0.35), 0);
   transition: transform 0.25s var(--snap);
 }
-/* a key of the D-1, photographed from above by art/keys.py; two pictures, up and down */
+/* the switch of the sound: a flat line, or two waves that pass each other */
+.waves {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 24px;
+  overflow: hidden;
+}
+.waves svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  stroke: var(--ink);
+  scale: 1 0.02;
+  transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.waves svg:first-child {
+  stroke: var(--red);
+  mix-blend-mode: multiply;
+}
+.sound-key:hover .waves svg {
+  scale: 1 0.35;
+}
+.sound-key:active .waves svg {
+  scale: 1 0.1;
+  transition-duration: 0.04s;
+}
+.sound-key[aria-pressed='true'] .waves svg {
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sound-key[aria-pressed='true'] .waves svg {
+    animation: run 1.5s linear infinite;
+  }
+  .sound-key[aria-pressed='true'] .waves svg:first-child {
+    animation-duration: 1.32s;
+  }
+  .sound-key.ask .waves svg {
+    animation: ask 0.9s ease-out;
+  }
+}
+@keyframes run {
+  to {
+    translate: -16px 0;
+  }
+}
+@keyframes ask {
+  25%,
+  70% {
+    scale: 1 0.9;
+  }
+  45% {
+    scale: 1 0.3;
+  }
+}
+/* without scripts there is nothing to hear */
+html:not(.js) .sound-key {
+  display: none;
+}
+/* the page stands still under a menu and at zero */
+.fixed {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+/* a key of the D-1, photographed from above by art/keys.mjs; two pictures, up and down */
 .btn,
 .grid button {
   --cap: url('/keys/key-white.webp');
@@ -282,10 +345,16 @@ h2.two {
 .btn {
   --far: 0.35;
 }
-/* the way to the order is the red key */
+/* the way to the order is the red key, a shade deeper than the lit ones, with the letters left white */
 .go {
   --cap: url('/keys/key-red.webp');
   --cap-down: url('/keys/key-red-down.webp');
+  color: #fff;
+  background: #d9331c;
+}
+.go::before,
+.go::after {
+  filter: brightness(0.92);
 }
 /* red on red would only dirty the letters, so on a red key there is one plate and it is black */
 .go > .two::after,
@@ -300,21 +369,14 @@ h2.two {
 }
 /* at rest the plates are apart; a finger or a pointer brings them into register */
 @media (hover: hover) {
-  .btn:hover,
-  .cell:hover,
-  .mark:hover,
-  .hold:hover,
-  .run:hover,
-  .menu a:hover {
+  :is(.btn, .cell, .mark, .menu a):hover :is(.two, .reg-b) {
     --dx: 0px !important;
     --dy: 0px !important;
   }
 }
-.btn:focus-visible,
-.menu a:focus-visible,
-.cell:focus-visible {
-  --dx: 0px;
-  --dy: 0px;
+:is(.btn, .cell, .menu a):focus-visible :is(.two, .reg-b) {
+  --dx: 0px !important;
+  --dy: 0px !important;
 }
 /* down at once, up a little later: that is how a key with a spring behaves */
 .btn:active::after,
@@ -327,8 +389,8 @@ h2.two {
 .btn:active > .two,
 .btn[aria-pressed='true'] > .two,
 .btn[data-on] > .two {
-  --dx: 0px;
-  --dy: 0px;
+  --dx: 0px !important;
+  --dy: 0px !important;
   transform: translateY(2px) scale(0.985);
   transition-duration: 0.03s;
 }
@@ -824,11 +886,31 @@ html:not(.nogl) .ctl output {
   border-right: var(--rule);
 }
 .cut {
+  position: relative;
   font-size: clamp(56px, 8.4vw, 150px);
   line-height: 0.86;
 }
+/* what the filter has taken away stays as an outline, so the word can always be read */
+.cut::before,
+.cut::after {
+  content: attr(data-t);
+  content: attr(data-t) / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: calc((1 - var(--open, 1)) * 8);
+}
+.cut::before {
+  -webkit-text-stroke: 3px var(--ink);
+}
+/* the letters are built of overlapping parts, so their inside is painted over */
+.cut::after {
+  color: var(--paper);
+}
 /* the heading is filtered too: its top is cut where the knob stands, with the same steep edge */
 .cut span {
+  position: relative;
+  z-index: 1;
   display: inline-block;
   transform-origin: 0 100%;
   -webkit-mask-image: linear-gradient(
@@ -921,6 +1003,54 @@ html:not(.nogl) .ctl output {
   bottom: calc(var(--desk) + 118px);
   height: calc(100% - var(--bar) - var(--desk) - 118px - 1vh);
 }
+.shape svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* what is still to come of the note is only an outline */
+.shape .sg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.shape .ink {
+  clip-path: inset(-20% calc(100% - var(--x, 1.02) * 100%) -5% -5%);
+}
+/* the pen: red above the paper, and the dot stands on the line it draws */
+.needle {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--x, 1.02) * 100%));
+}
+.needle::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 3px;
+  background: var(--red);
+}
+.needle b {
+  position: absolute;
+  inset: 0 auto auto;
+  height: 100%;
+  transform: translateY(calc(var(--y, 0) * 100%));
+}
+.needle b::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: -11px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--red);
+  border: 4px solid var(--paper);
+  box-shadow: 0 0 0 2px var(--ink);
+}
 .shape .sa {
   fill: var(--ink);
 }
@@ -944,6 +1074,26 @@ html:not(.nogl) .ctl output {
   padding: 22px var(--pad) 0;
   background: var(--ink);
   color: var(--paper);
+}
+/* the knob whose part of the note goes by */
+.fader > span {
+  position: relative;
+  justify-self: start;
+}
+.fader > span::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: 100% 0;
+  transition: transform 0.22s cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+.fader.plays > span::before {
+  transform: none;
+  transform-origin: 0 0;
+  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .base :focus-visible {
   outline-color: var(--paper);
@@ -1151,12 +1301,20 @@ html:not(.gl) .wires li::before {
 .zero .card p {
   margin-top: 14px;
 }
+/* once the voices have met, the answer takes the place of the request and the card keeps its height */
+.z-say {
+  display: grid;
+}
+.z-say > p {
+  grid-area: 1 / 1;
+}
 .z-done {
   font-weight: 750;
-  min-height: 1.45em;
+  font-size: 1.12em;
+  line-height: 1.3;
 }
-.z-done:empty {
-  display: none;
+.z-done:not(:empty) + .z-ask {
+  visibility: hidden;
 }
 .acts {
   display: flex;
@@ -1179,9 +1337,10 @@ html:not(.gl) .wires li::before {
   z-index: 2;
   left: 0;
   right: 0;
-  bottom: calc(var(--desk) + 5px);
+  bottom: calc(var(--desk) + 6px);
   text-align: center;
   font-weight: 700;
+  line-height: 1.1;
 }
 .aim,
 .under,
@@ -1227,6 +1386,8 @@ html:not(.gl) .wires li::before {
 
 /* menu: the page parts into its two sheets and the way out is between them */
 .menu {
+  touch-action: none;
+  overscroll-behavior: contain;
   --go: 38vw;
   --rise: 0px;
   position: fixed;
@@ -1355,8 +1516,15 @@ html:not(.gl) .wires li::before {
   --far: 1;
   --cap: url('/keys/key-white.webp');
 }
+.parted .go {
+  color: var(--ink);
+  background: none;
+}
 .parted .go > .two::after {
   opacity: 1;
+}
+.parted .go::before {
+  filter: none;
 }
 .parted .pull {
   --fader: url('/keys/fader-white.webp');
@@ -1509,9 +1677,9 @@ html:not(.parted) .menu a {
   transition-duration: 0s;
 }
 /* the patch that sounds is in tune with itself */
-.patches :is(button:hover, [aria-pressed='true']) .pn {
-  --dx: 0px;
-  --dy: 0px;
+.patches :is(button:hover, [aria-pressed='true']) .two {
+  --dx: 0px !important;
+  --dy: 0px !important;
 }
 .sheet .col > .small {
   margin-top: 18px;
@@ -1747,37 +1915,49 @@ summary {
   opacity: 1;
 }
 
+/* from page to page: the row at the top and the sound row stay, and the next sheet is printed over the old one,
+   the red ink first and the black after it, the way the intro and every jump do it */
 @view-transition {
   navigation: auto;
 }
+.bar {
+  view-transition-name: bar;
+}
+.desk {
+  view-transition-name: desk;
+}
+::view-transition {
+  background: var(--red);
+}
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root) {
-    animation-duration: 0.6s;
+  ::view-transition-group(root),
+  ::view-transition-group(bar),
+  ::view-transition-group(desk) {
+    animation-duration: 0.56s;
   }
   ::view-transition-old(root) {
-    animation: leave 0.6s cubic-bezier(0.6, 0, 0.2, 1) both;
+    mix-blend-mode: normal;
+    animation: leave 0.44s cubic-bezier(0.5, 0, 0.25, 1) both;
   }
   ::view-transition-new(root) {
-    mix-blend-mode: multiply;
-    animation: land 0.6s cubic-bezier(0.6, 0, 0.2, 1) both;
+    mix-blend-mode: normal;
+    animation: land 0.44s cubic-bezier(0.5, 0, 0.25, 1) 0.12s both;
   }
 }
 @keyframes leave {
-  60% {
-    opacity: 1;
+  from {
+    clip-path: inset(0);
   }
   to {
-    transform: translateX(-9%);
-    opacity: 0;
+    clip-path: inset(0 0 0 100%);
   }
 }
 @keyframes land {
   from {
-    transform: translateX(22%);
-    opacity: 0;
+    clip-path: inset(0 100% 0 0);
   }
-  40% {
-    opacity: 1;
+  to {
+    clip-path: inset(0);
   }
 }
 
@@ -1865,7 +2045,8 @@ summary {
   }
   .two.wide-only,
   .wide-only,
-  .menu-open span {
+  .menu-open span,
+  .sound-key span {
     display: none;
   }
   .bar .btn {
@@ -1932,7 +2113,7 @@ summary {
     inset: var(--bar) 0 86%;
   }
   .draft {
-    --m: min(100lvh / 0.223, 100vw / 0.103) * 1.069;
+    --m: min(100lvh / 0.23, 100vw / 0.103) * 1.069;
     --x: 0.02;
     --z: 0.0458;
   }
@@ -1969,9 +2150,9 @@ summary {
   .zero {
     height: 300vh;
   }
-  /* the foot does not cover the last sheet, it pushes it up */
+  /* the foot does not cover the last sheet, it pushes it up; only the place of the bottom row is taken */
   .zero ~ .foot {
-    margin-top: 0;
+    margin-top: calc(2px - var(--desk));
   }
   .play .card {
     width: auto;
@@ -2147,7 +2328,21 @@ summary {
     bottom: 5vh;
   }
 }
+/* a short phone: the case comes down to the traces, so they get a sheet of their own */
+@media (max-aspect-ratio: 4/5) and (max-height: 780px) {
+  .traces {
+    right: 0;
+    left: 0;
+    bottom: calc(var(--desk) - 2px);
+    padding: 10px var(--pad) 12px;
+    background: var(--paper);
+    border-top: var(--rule);
+  }
+}
 @media (max-width: 380px) {
+  .foot nav {
+    column-gap: 14px;
+  }
   .whole {
     white-space: normal;
   }
@@ -2161,6 +2356,20 @@ summary {
   }
   .mark {
     padding: 0 12px;
+  }
+  .sheet h1 {
+    font-size: 9.4vw;
+  }
+  .fader {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  /* the two keys of the knob stay side by side */
+  .zero .acts {
+    gap: 8px;
+  }
+  .zero .btn {
+    padding: 0 16px;
   }
 }
 /* without the model the sections are ordinary blocks with pictures */

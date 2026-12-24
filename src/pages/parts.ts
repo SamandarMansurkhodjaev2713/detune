@@ -56,6 +56,9 @@ ${['key-white', 'key-red'].map((k) => `<link rel="preload" href="${root}keys/${k
 <link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
 }
 
+/** Two of them pass each other in the switch of the sound: four periods, one is always out of sight. */
+const WAVE = `<svg viewBox="0 0 64 24" width="64" height="24"><path fill="none" stroke-width="2.4" d="M0 12${'q4-13 8 0t8 0'.repeat(4)}"/></svg>`;
+
 export function bar(c: Ctx): string {
   const { t, page, root } = c;
   const twin =
@@ -65,6 +68,7 @@ export function bar(c: Ctx): string {
   return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
 ${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
+<button class="cell sound-key" data-sound type="button" aria-pressed="false" aria-label="${t.audio}"><i class="waves" aria-hidden="true">${WAVE}${WAVE}</i><span>${t.audio}</span></button>
 <a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.otherShort}, ${t.other}">${t.otherShort}</a>
 <button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" aria-label="${t.menu}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
 <dialog id="menu" class="menu" aria-label="${t.menu}"><nav>${(

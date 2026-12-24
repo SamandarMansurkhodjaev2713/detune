@@ -1,11 +1,13 @@
 import { mix, type Shot, type ShotName, TALL, WIDE } from '../gl/shots';
 import type { Frame, Stage } from '../gl/stage';
+import { touch } from '../audio/touch';
 import { d1 } from '../state/instrument';
 import { SPOTS, STEP_SPOTS } from '../state/layout';
 import { beats, cents, clamp, fold, octave } from '../state/params';
 import { $, $$ } from '../ui/dom';
 import type { Drawings } from '../ui/drawings';
 import { Waves } from '../ui/waves';
+import { Stamp } from './figure';
 import { Guide } from './guide';
 import { Moment } from './moment';
 import { calm, loop, smooth, tall } from './loop';
@@ -19,7 +21,23 @@ interface Part {
   on: boolean;
   /** The camera stands in its place. */
   set: boolean;
+  /** Everything in it that is printed twice. */
+  ink: Ink[];
 }
+/** Only what has two plates is told where they lie. Told to the section, all of it would be styled anew every frame. */
+interface Ink {
+  el: HTMLElement;
+  /** A key does not feel the scroll: its plates glide by themselves, and would start again every frame. */
+  key: boolean;
+  was: string[];
+}
+const PLATES = ['--dx', '--dy', '--px', '--py'];
+const inks = (el: HTMLElement): Ink[] =>
+  $$('.two, .reg-b, .sb', el).map((e) => ({
+    el: e,
+    key: e.closest('.btn, .cell, .mark, .pn') !== null,
+    was: [],
+  }));
 interface Place {
   a: Part;
   b: Part;
@@ -48,6 +66,8 @@ const WORDS: Partial<Record<ShotName, [number, number]>> = {
 };
 /** The big knob. */
 const BIG = SPOTS.find((s) => s.id === 'detune') ?? { x: 0, z: 0 };
+/** A jump is longer than this many windows. */
+const LEAP = 1.5;
 const ease = (dt: number, tau: number): number => 1 - Math.exp(-dt / tau);
 
 /** Turns the scroll position and the instrument into one frame. */
@@ -73,12 +93,16 @@ export class Director {
   private detune = cents(d1.panel);
   private lag = 0;
   private lastY = scrollY;
+  /** A jump has been noticed and the picture it leaves is being kept. */
+  private leaping = false;
   /** The scroll position as the camera sees it: the same place, reached a little later. */
   private eased = scrollY;
   private turn = 0;
   private tilt = 0;
   private spin = 0;
   private held = false;
+  /** The section the window is in, by name. */
+  scene: ShotName = 'hero';
   /** What happens at zero. */
   readonly moment = new Moment();
   /** When the red knob was last turned. */
@@ -89,6 +113,7 @@ export class Director {
   /** Seconds under the sheet of the envelope. */
   private under = 0;
   private readonly guide = new Guide();
+  private readonly stamp = new Stamp();
   private mono = 0;
   private flatFrom = 0;
   private flatUntil = 0;
@@ -97,7 +122,7 @@ export class Director {
   private readonly knobs = $$('.panel [data-ctl]');
   private readonly keys = $$('.panel [data-step]');
   private readonly sheets = $$('.bar, main, .desk');
-  private readonly rows = $$('.bar, .desk');
+  private readonly rows = $$('.bar, .desk').flatMap(inks);
   private readonly foot = $('.foot');
   private readonly wires = $$('.wires li');
   private hung: string[] = [];
@@ -160,6 +185,7 @@ export class Director {
         height: el.offsetHeight + early + late,
         on: this.parts[i]?.on ?? false,
         set: this.parts[i]?.set ?? false,
+        ink: this.parts[i]?.ink ?? inks(el),
       };
     });
     const names = $('.wires');
@@ -172,6 +198,11 @@ export class Director {
     this.css = this.laid = '';
     this.hung = [];
     this.touch();
+  }
+
+  /** How loud the note is that the scroll plays in the envelope. */
+  get loud(): number {
+    return this.draw.loud;
   }
 
   /** Something on the instrument changed, so its shadows are redrawn too. */
@@ -240,8 +271,7 @@ export class Director {
     const quiet = calm.matches;
     const dy = y - this.lastY;
     this.lastY = y;
-    this.eased += (y - this.eased) * (quiet ? 1 : ease(dt, 0.085));
-    if (Math.abs(y - this.eased) < 0.3) this.eased = y;
+    this.follow(y, quiet, dt);
     const c = this.voices(dt, dy, quiet);
     this.wrist(dt, dy);
     this.part(dt, quiet);
@@ -256,11 +286,16 @@ export class Director {
     this.type(y, quiet, at);
     if (!quiet && this.stage) this.guide.step((s) => this.way(at, s), dt, this.moment.on);
     const name = at.k < 0.5 ? at.a.name : at.b.name;
+    this.scene = name;
     const inside = at.a.name === 'apart';
     const show = inside && at.k < 0.4 ? smooth((at.local - 0.3) / 0.16) : 0;
     if (show > 0 || name === 'apart') this.waves.read(this.beat);
     this.draw.signal(this.waves, quiet && name === 'apart' ? 1 : show);
-    if (name === 'envelope') this.draw.level();
+    if (name === 'envelope') {
+      this.draw.level();
+      const past = at.a.name === 'envelope' && !quiet ? 1 : 0;
+      this.draw.play(quiet ? 1 : (this.way(at, 'envelope') ?? past));
+    }
     this.draw.keys();
 
     // rings come up from under the knob only while a hand is bringing it to zero
@@ -286,6 +321,30 @@ export class Director {
       this.mono !== mono ||
       now < this.flatUntil;
     return this.stage ? this.film(this.stage, at, name, show, dt, now, quiet, busy) : busy;
+  }
+
+  /**
+   * The camera comes to the place of the page a little later. When that place is far away, after a throw, the
+   * End key or a link, it does not fly past everything in between: the next picture is printed over this one.
+   */
+  private follow(y: number, quiet: boolean, dt: number): void {
+    const gap = y - this.eased;
+    const s = this.stage;
+    const leap = Math.abs(gap) > this.vh * LEAP && s !== null && !quiet && !this.moment.on;
+    if (leap && !this.leaping) {
+      // one more frame of the old place, which is kept
+      s.grab();
+      this.leaping = true;
+      return;
+    }
+    if (this.leaping) {
+      s?.cover(Math.sign(gap));
+      touch('pass');
+    }
+    if (this.leaping || leap) this.eased = y;
+    this.leaping = false;
+    this.eased += (y - this.eased) * (quiet ? 1 : ease(dt, 0.085));
+    if (Math.abs(y - this.eased) < 0.3) this.eased = y;
   }
 
   /** How far the page has come through the time a section has its words, or null when it has none. */
@@ -386,9 +445,13 @@ export class Director {
       shot.az += at.local * (tall.matches ? 13 : 30) * (1 - k);
       if (!tall.matches) shot.el -= at.local * 9 * (1 - k);
     }
+    const row = at.a.name === 'sequence' ? 1 - k : at.b.name === 'sequence' ? k : 0;
     if (at.a.name === 'sequence' && !tall.matches && !quiet)
-      shot.az += (0.5 - at.local) * 38 * (1 - k);
-    if (tall.matches && !quiet) this.walks(shot, at, k, dt);
+      shot.az += (0.5 - at.local) * 30 * (1 - k);
+    if (row && !quiet) this.along(shot, at, row, dt);
+    if (tall.matches && !quiet) this.walks(shot, at, k);
+    const c = cents(d1.panel);
+    const stamping = this.stamp.step(dt, d1.now, d1.steps[d1.now] ?? false, d1.running, row, c);
     const v = this.moment.view;
     if (v) Object.assign(shot, mix(shot, set.tuned, v));
     // the rings are the only print on the sheet then
@@ -406,6 +469,7 @@ export class Director {
       apart: apart * (1 - v),
       spread: tall.matches ? 1.6 : 1,
       field: this.moment.field,
+      figure: this.stamp.figure,
       detune: (this.detune + this.rush) * ENLARGE,
       beat: this.beat % 1000,
       black: [-wide, high],
@@ -421,11 +485,12 @@ export class Director {
     const settling = this.overlay(stage, f, name, dt);
     if (name === 'back') this.leads(stage);
     if (quiet && this.cutTo !== name) this.fade(name);
-    const awake = busy || turning || settling;
+    const awake = busy || turning || settling || stamping;
     const sharpening = stage.settle(awake, dt);
     // under the sheet of the envelope there is nothing to see
     this.under = this.parts.some((q) => q.on && q.name === 'envelope') ? this.under + dt : 0;
-    const alone = !this.parted && !this.partedTo && this.roll >= 1 && !this.moment.on;
+    const rolling = stage.roll(dt) || this.leaping;
+    const alone = !this.parted && !this.partedTo && this.roll >= 1 && !this.moment.on && !rolling;
     if (this.under > 0.7 && alone && !quiet) {
       this.dirty ||= turning;
       return awake || sharpening;
@@ -433,12 +498,11 @@ export class Director {
     stage.draw(f, turning || this.dirty || apart > 0.1);
     this.dirty = false;
     this.pace(stage, dt, now);
-    return awake || sharpening;
+    return awake || sharpening || rolling;
   }
 
   /** A phone shows less at a time, so there the camera walks: no two stops of the scroll are alike. */
-  private walks(shot: Shot, at: Place, k: number, dt: number): void {
-    this.along(shot, at, k, dt);
+  private walks(shot: Shot, at: Place, k: number): void {
     if (at.a.name === 'play') {
       // from the whole instrument to its big knob
       const near = smooth(at.local) * (1 - k);
@@ -460,12 +524,12 @@ export class Director {
   }
 
   /** The camera walks along the row of keys: with the scroll, or with the key that sounds. */
-  private along(shot: Shot, at: Place, k: number, dt: number): void {
-    const near = at.a.name === 'sequence' ? 1 - k : at.b.name === 'sequence' ? k : 0;
-    if (!near) return;
+  private along(shot: Shot, at: Place, near: number, dt: number): void {
     const [first, last] = [STEP_SPOTS[0]?.x ?? 0, STEP_SPOTS[15]?.x ?? 0];
     const part = d1.now >= 0 ? d1.now / 15 : at.a.name === 'sequence' ? at.local : 0;
-    const to = (first + (last - first) * (0.12 + part * 0.76)) * near;
+    // a wide window sees almost the whole row and only leans after the key
+    const far = tall.matches ? 0.8 : 0.3;
+    const to = (first + (last - first) * (0.5 + (part - 0.5) * far)) * near;
     this.walk += (to - this.walk) * ease(dt, d1.now >= 0 ? 0.22 : 0.06);
     shot.at[0] += this.walk;
   }
@@ -486,6 +550,7 @@ export class Director {
     const dy = (quiet ? 0 : this.lag) + x * 0.16;
     const seen = this.parts.filter((p) => p.top < y + this.vh && p.top + p.height > y);
     const css = [x, dy, px, py].map((v) => `${v.toFixed(1)}px`);
+    const still = `${(x * 0.16).toFixed(1)}px`;
     for (const p of this.parts) {
       const last = at.a === at.b;
       // words that lie on the bare paper wait until the instrument has made room for them
@@ -502,10 +567,14 @@ export class Director {
     const key = css.join() + seen.map((p) => p.name).join();
     if (key !== this.css) {
       this.css = key;
-      for (const el of [...this.rows, ...seen.map((p) => p.el)])
-        ['--dx', '--dy', '--px', '--py'].forEach((n, i) => {
-          el.style.setProperty(n, css[i] ?? '0px');
-        });
+      for (const list of [this.rows, ...seen.map((p) => p.ink)])
+        for (const { el, was, key } of list)
+          PLATES.forEach((n, i) => {
+            const v = key && i === 1 ? still : (css[i] ?? '0px');
+            if (was[i] === v) return;
+            was[i] = v;
+            el.style.setProperty(n, v);
+          });
     }
     const go = gap
       ? `translate3d(${upright ? '0,' : ''}${(-gap * 100).toFixed(2)}${upright ? 'vh' : 'vw'}${upright ? '' : ',0'},0)`
@@ -522,7 +591,8 @@ export class Director {
   private leads(stage: Stage): void {
     const y = this.vh - this.floor;
     this.wires.forEach((el, i) => {
-      const q = stage.point(0.132 - i * 0.04, 0.0065, -0.0885);
+      // from under the name printed on the case, or the line would strike it out
+      const q = stage.point(0.132 - i * 0.04, -0.0042, -0.0885);
       const upright = tall.matches;
       const deep = (i % 2) * 34;
       const at = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;

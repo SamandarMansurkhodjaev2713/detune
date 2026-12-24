@@ -35,6 +35,11 @@ export class Plates {
   /** Difference of the two gratings and the beat between them. */
   apart = 0;
   beat = 0;
+  /** The picture before a jump, and how far the new one has been printed over it, 1 when all of it. */
+  wipe = 1;
+  /** 1 when the new picture comes from below, -1 from above. */
+  from = 1;
+  private old: FramebufferTexture | null = null;
   private copy: FramebufferTexture | null = null;
   private readonly size = new Vector2();
   private readonly scene = new Scene();
@@ -60,18 +65,22 @@ export class Plates {
       // the waves: how far, how strong
       h: { value: new Vector4() },
       j: { value: new Vector4() },
+      // the picture before a jump; how far each ink of the new one has come, and from where
+      u: { value: null },
+      x: { value: new Vector3(1, 1, 1) },
     },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: /* glsl */ `
-uniform sampler2D t;uniform vec2 b,s;uniform float m,w,o;uniform vec3 q,c,y;uniform vec2 n;uniform vec4 z,h,j;varying vec2 v;
+uniform sampler2D t,u;uniform vec2 b,s;uniform float m,w,o;uniform vec3 q,c,y,x;uniform vec2 n;uniform vec4 z,h,j;varying vec2 v;
 float line(float f,float d){float w=fwidth(f),a=abs(fract(f)-.5)*2.;return clamp((d-a)/(2.*w+1e-5)+.5,0.,1.);}
+vec2 tone(vec3 p){return mix(vec2(1.),clamp(p.gb/max(p.r,.004),0.,1.),smoothstep(.02,.2,p.r));}
 vec3 at(vec2 p){vec2 i=step(0.,p)*step(p,vec2(1.));return mix(vec3(w),texture2D(t,min(p*q.x,q.x-q.yz)).rgb,i.x*i.y);}
 void main(){vec2 g=v*n-c.xy;float l=length(g);
 vec3 k=at(v-b),r=at(v-s);
 // the roller leaves a slightly uneven edge
 float e=o*1.03-.01+.004*sin(v.y*61.)+.003*sin(v.y*173.);k=mix(k,vec3(w),smoothstep(e-.012,e,v.x));
 // what is nearly black has no colour of its own to give to the red plate
-vec2 red=mix(vec2(1.),clamp(r.gb/max(r.r,.004),0.,1.),smoothstep(.02,.2,r.r));
+vec2 red=tone(r);
 // red ink never prints bluer than itself: without this a cool grey leaves a violet edge
 red.y=min(red.y,red.x);
 // apart from the black plate the red one is one ink, so the brown of the wood turns red in it as well
@@ -92,6 +101,13 @@ if(z.x>0.){
   o3*=mix(vec3(1.),RED,red*smoothstep(c.z*.985,c.z*1.01,l));
   o3=mix(o3,bed,(1.-smoothstep(z.x,z.x+70.,l))*rim); o3=mix(o3,vec3(.075,.07,.072),A);
 }
+if(x.y<1.){
+  // a jump: the red ink of the next picture is laid first and the black one follows it over the old sheet
+  float p=x.z>0.?v.y:1.-v.y,e=.004*sin(v.x*71.)+.003*sin(v.x*193.);
+  vec3 a=texture2D(u,v).rgb;
+  float A=1.-smoothstep(x.x+e-.006,x.x+e+.006,p),B=1.-smoothstep(x.y+e-.006,x.y+e+.006,p);
+  o3=mix(a.r,o3.r,B)*vec3(1.,mix(tone(a),tone(o3),A));
+}
 gl_FragColor=vec4(o3,1.);}`,
   });
 
@@ -99,6 +115,11 @@ gl_FragColor=vec4(o3,1.);}`,
     const quad = new Mesh(new PlaneGeometry(2, 2), this.material);
     quad.frustumCulled = false;
     this.scene.add(quad);
+  }
+
+  /** Compiled ahead with the rest of the scene. */
+  async prepare(gl: WebGLRenderer): Promise<void> {
+    await gl.compileAsync(this.scene, this.camera);
   }
 
   /** True when the picture cannot go to the window as it is. */
@@ -109,22 +130,34 @@ gl_FragColor=vec4(o3,1.);}`,
       this.mono >= 0.002 ||
       this.roll < 1 ||
       Boolean(this.field?.cover) ||
-      this.part !== 1
+      this.part !== 1 ||
+      this.wipe < 1
     );
+  }
+
+  /** Keeps what the window shows now; called right after it has been drawn. */
+  grab(gl: WebGLRenderer): void {
+    gl.getDrawingBufferSize(this.size);
+    this.old = this.sheet(this.old);
+    gl.copyFramebufferToTexture(this.old);
+  }
+
+  private sheet(have: FramebufferTexture | null): FramebufferTexture {
+    if (have?.image.width === this.size.x && have.image.height === this.size.y) return have;
+    have?.dispose();
+    const t = new FramebufferTexture(this.size.x, this.size.y);
+    t.minFilter = t.magFilter = LinearFilter;
+    return t;
   }
 
   /** `same` when the picture under the plates is the one of the last frame: then only the plates move. */
   draw(gl: WebGLRenderer, same = false): void {
     if (!this.needed) return;
     gl.getDrawingBufferSize(this.size);
-    if (this.copy?.image.width !== this.size.x || this.copy.image.height !== this.size.y) {
-      this.copy?.dispose();
-      this.copy = new FramebufferTexture(this.size.x, this.size.y);
-      this.copy.minFilter = this.copy.magFilter = LinearFilter;
-    }
+    this.copy = this.sheet(this.copy);
     if (!same) gl.copyFramebufferToTexture(this.copy);
     const u = this.material.uniforms;
-    if (u.t && u.o && u.m && u.q && u.n && u.y && u.z && u.h && u.j) {
+    if (u.t && u.o && u.m && u.q && u.n && u.y && u.z && u.h && u.j && u.u && u.x) {
       const [w, h] = [innerWidth, this.size.y / (this.size.x / innerWidth)];
       const f = this.field;
       const far = Math.hypot(w, h);
@@ -137,6 +170,9 @@ gl_FragColor=vec4(o3,1.);}`,
       }
       (u.q.value as Vector3).set(this.part, 0.5 / this.size.x, 0.5 / this.size.y);
       u.t.value = this.copy;
+      u.u.value = this.old;
+      const k = this.wipe ** 2 * (3 - 2 * this.wipe) * 1.3;
+      (u.x.value as Vector3).set(k, this.wipe < 1 ? Math.min(0.999, k - 0.28) : 1, this.from);
       u.o.value = this.roll;
       u.m.value = this.mono;
     }
@@ -148,6 +184,7 @@ gl_FragColor=vec4(o3,1.);}`,
 
   dispose(): void {
     this.copy?.dispose();
+    this.old?.dispose();
     this.material.dispose();
   }
 }

@@ -1,3 +1,4 @@
+import { CEILING } from './out';
 import {
   amountCents,
   attackS,
@@ -85,6 +86,7 @@ export class Engine {
   constructor(
     readonly ctx: BaseAudioContext,
     panel: Panel,
+    to: AudioNode = ctx.destination,
   ) {
     this.p = { ...panel };
     const g = (v = 1): GainNode => new GainNode(ctx, { gain: v });
@@ -133,7 +135,8 @@ export class Engine {
     rumble.connect(verb).connect(wet).connect(this.master);
     this.master.connect(third).connect(top);
     top.connect(this.tapOut);
-    top.connect(ctx.destination);
+    // the loudest note the panel can make stays under the ceiling of the whole page
+    top.connect(g(CEILING / 0.74)).connect(to);
     this.apply(0);
     this.a.start();
     this.b.start();
