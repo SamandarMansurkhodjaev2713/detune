@@ -249,12 +249,13 @@ export const LOW: Record<ShotName, Shot> = {
   // the line drawing in the style sheet stands by the same number
   hero: s({ ...WIDE.hero, at: [0, 0, -0.096], rect: [-FAR, -FAR, FAR, -0.1578] }),
   zero: s({ ...WIDE.zero, w: 0.79, sx: -0.228 }),
+  apart: s({ ...WIDE.apart, sx: 0.205 }),
 };
 /** An upright tablet: wide enough for the back wall to lie level, with every name under its socket. */
 export const PAGE: Record<ShotName, Shot> = {
   ...TALL,
   apart: s({ ...TALL.apart, sy: -0.15 }),
-  back: s({ ...WIDE.back, w: 0.45, h: 0.3, sy: -0.13 }),
+  back: s({ ...WIDE.back, w: 0.45, h: 0.3, sy: -0.07 }),
 };
 /** An upright phone whose browser keeps a third of the height for itself: less picture above the sheets. */
 export const SHORT: Record<ShotName, Shot> = {

@@ -92,6 +92,14 @@ test('the end of the page brings the voices to zero by itself, and leaving gives
   await expect(page.locator('.z-done')).not.toBeEmpty();
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await expect(page.locator('.r-c')).toContainText('7');
+  // the first screen takes the same knob: it goes up under the scroll and comes home, not to zero
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.55, behavior: 'instant' }));
+  await expect(page.locator('.r-c')).toContainText('28');
+  await page.evaluate(() => scrollTo({ top: innerHeight * 2.2, behavior: 'instant' }));
+  await expect(page.locator('.r-c')).toHaveText(/^7/);
+  await expect(page.locator('.tuned')).toHaveCount(0);
 });
 
 test('zero holds the page still: a wheel that goes on turning saves nothing up', async ({

@@ -12,7 +12,8 @@ class Hand {
   private is = 0;
   /** Between two clicks of a knob that has them. */
   private at = 0;
-  private holds = false;
+  /** The knob is where the scroll has put it, or on its way back. */
+  holds = false;
   free = false;
 
   /** Turns no faster than a hand would, so a jump of the page is not a jump of the knob. */
@@ -82,13 +83,20 @@ export class Guide {
     this.steps(way('sequence'));
     // the first thing the scroll does is what the instrument is called
     const first = way('hero') ?? 0;
+    // from the last screen straight to the first: the knob comes home before it is taken again
     if (!moment)
-      this.apart.put(first > 0.03, dt, (of) => clamp(of + 0.42 * smooth((first - 0.03) / 0.6)));
+      this.apart.put(first > 0.03 && !this.detune.holds, dt, (of) =>
+        clamp(of + 0.42 * smooth((first - 0.03) / 0.6)),
+      );
     if (moment) this.been = true;
     // the voices are brought together once; after that the knob belongs to the visitor
     const end = way('zero');
     if (this.been && end !== null) return;
-    this.detune.put(end !== null, dt, (of) => of * (1 - clamp(((end ?? 0) - 0.24) / 0.62)));
+    this.detune.put(
+      end !== null && !this.apart.holds,
+      dt,
+      (of) => of * (1 - clamp(((end ?? 0) - 0.24) / 0.62)),
+    );
   }
 
   /** The row plays under the scroll like a musical box: forwards, backwards and as fast as it is turned. */

@@ -2622,6 +2622,9 @@ summary {
   }
   .four {
     grid-template-columns: repeat(4, 1fr);
+    column-gap: 20px;
+    font-size: 16px;
+    white-space: nowrap;
   }
   .base {
     height: calc(119px + var(--desk));
@@ -2667,6 +2670,18 @@ summary {
 }
 /* a short phone: the case comes down to the traces, so they get a sheet of their own */
 @media (max-aspect-ratio: 4/5) and (max-height: 780px) {
+  /* the first line stays clear of the sockets */
+  .word {
+    top: calc(var(--bar) + 1.2svh);
+    font-size: min(25vw, 13.6svh);
+  }
+  .under {
+    top: calc(var(--bar) + 1.2svh + min(19vw, 10.3svh) + 8px);
+  }
+  .lead {
+    font-size: 20px;
+    line-height: 1.16;
+  }
   /* the keys on the paper need their place above the sixteen buttons */
   .sequence .band {
     padding-block: 12px;

@@ -454,7 +454,7 @@ export class Director {
     // whole, the instrument is low and near; the picture steps back only as the layers rise
     const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
     shot.at[1] -= (tall.matches ? 0.115 : 0.062) * whole;
-    shot.w -= (tall.matches ? 0.05 * (1 - stub) : 0.12) * whole;
+    shot.w -= (tall.matches ? 0.05 * (1 - stub) : 0.08) * whole;
     shot.h -= (tall.matches ? 0.3 : 0.08) * whole;
     if (!tall.matches && !quiet && at.a !== at.b) {
       // a sheet along the bottom has its room before the camera is there, and until the sheet has gone
