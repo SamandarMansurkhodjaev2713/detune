@@ -2601,6 +2601,10 @@ summary {
   .lead {
     font-size: 30px;
   }
+  /* an owner reads a longer line there */
+  .placed .lead {
+    font-size: 25px;
+  }
   .aim {
     display: none;
   }
