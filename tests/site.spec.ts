@@ -293,59 +293,88 @@ test('languages', async ({ browser, page }) => {
   await c.close();
 });
 
-for (const [w, h] of [
-  [1440, 780],
-  [1200, 550],
-  [844, 390],
-  [768, 1024],
-  [390, 664],
+for (const [w, h, path] of [
+  [1440, 780, './'],
+  [1440, 780, 'ru/'],
+  [1200, 550, 'ru/'],
+  [844, 390, 'ru/'],
+  [768, 1024, 'ru/'],
+  [390, 664, './'],
+  [390, 844, 'ru/'],
+  [360, 740, 'ru/'],
 ] as const)
-  test(`every heading is whole for six tenths of a screen: ${w} by ${h}`, async ({
+  test(`the words: every heading has its time, nothing is cut or covered: ${w} by ${h}, ${path}`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'chromium');
-    test.setTimeout(120_000);
+    test.setTimeout(150_000);
     await page.setViewportSize({ width: w, height: h });
     await page.addInitScript(() => {
       sessionStorage.setItem('d1-intro', '1');
     });
-    await page.goto('./');
+    await page.goto(path);
     await ready(page);
     // the settled state of every step, not the way to it
     await page.addStyleTag({
       content:
         '*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important}',
     });
-    const seen = await page.evaluate(async () => {
+    const { heads, faults } = await page.evaluate(async () => {
       const best = new Map<string, number>();
       const run = new Map<string, number>();
-      const heads = [...document.querySelectorAll('main :is(h1, h2)')];
+      const faults = new Set<string>();
+      const list = [...document.querySelectorAll('main :is(h1, h2)')];
+      const words = [
+        ...document.querySelectorAll(
+          'main :is(h1, h2, h3, p, button, a, label, output, .wires span)',
+        ),
+      ].filter((e) => !e.closest('.panel, .vh, noscript') && e.textContent.trim());
       const top = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
       const low = document.querySelector('.desk')?.getBoundingClientRect().top ?? innerHeight;
+      const lit = (el: Element): boolean => {
+        let dim = 1;
+        for (let e: Element | null = el; e; e = e.parentElement)
+          dim *= Number(getComputedStyle(e).opacity);
+        return dim > 0.95 && el.checkVisibility({ visibilityProperty: true });
+      };
+      const name = (el: Element): string =>
+        (el.getAttribute('aria-label') ?? el.textContent).trim().slice(0, 30);
       const end = document.documentElement.scrollHeight - innerHeight;
       for (let y = 0; y <= end; y += innerHeight * 0.2) {
         scrollTo({ top: y, behavior: 'instant' });
         for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
         // zero takes the window for itself, and that is the end of the page
         if (document.documentElement.classList.contains('fixed')) break;
-        for (const el of heads) {
+        for (const el of list) {
           const r = el.getBoundingClientRect();
-          let dim = 1;
-          for (let e: Element | null = el; e; e = e.parentElement)
-            dim *= Number(getComputedStyle(e).opacity);
           const whole =
             r.top >= top - 3 && r.bottom <= low + 3 && r.left >= -1 && r.right <= innerWidth + 1;
-          const on = whole && dim > 0.95 && el.checkVisibility({ visibilityProperty: true });
-          const key = (el.getAttribute('aria-label') ?? el.textContent).trim();
-          const now = on ? (run.get(key) ?? 0) + 0.2 : 0;
-          run.set(key, now);
-          best.set(key, Math.max(best.get(key) ?? 0, now));
+          const now = whole && lit(el) ? (run.get(name(el)) ?? 0) + 0.2 : 0;
+          run.set(name(el), now);
+          best.set(name(el), Math.max(best.get(name(el)) ?? 0, now));
+        }
+        const at = `at ${(y / innerHeight).toFixed(1)}`;
+        const seen = words
+          .map((el) => ({ el, r: el.getBoundingClientRect() }))
+          .filter(({ el, r }) => r.width && r.bottom > 0 && r.top < innerHeight && lit(el));
+        for (const [i, { el, r }] of seen.entries()) {
+          if (r.right > innerWidth + 1 || r.left < -1) faults.add(`${name(el)} is cut ${at}`);
+          // what is pinned has to stay between the two rows; the rest of the page slides under them
+          if (el.closest('.pin') && (r.top < top - 3 || (r.bottom > low + 2 && r.top < low)))
+            faults.add(`${name(el)} is under a row ${at}`);
+          for (const { el: other, r: q } of seen.slice(i + 1)) {
+            if (el.contains(other) || other.contains(el)) continue;
+            const x = Math.min(r.right, q.right) - Math.max(r.left, q.left);
+            const z = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+            if (x > 3 && z > 4) faults.add(`${name(el)} touches ${name(other)} ${at}`);
+          }
         }
       }
-      return [...best];
+      return { heads: [...best], faults: [...faults] };
     });
-    expect(seen.length).toBe(8);
-    for (const [name, screens] of seen)
+    expect(faults).toEqual([]);
+    expect(heads.length).toBe(8);
+    for (const [name, screens] of heads)
       expect(screens, `${name} is whole for ${screens.toFixed(1)}`).toBeGreaterThan(0.59);
   });
 
