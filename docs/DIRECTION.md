@@ -10,16 +10,16 @@
 
 ## Screens
 
-| Screen             | Seen                                                                        | Done                     |
-| ------------------ | --------------------------------------------------------------------------- | ------------------------ |
-| Name               | The word from wall to wall; the scroll pulls its two prints apart           | Hold the knob            |
-| Play               | The instrument from the player's side                                       | Every knob and key works |
-| Filter             | Rings on the paper; the heading loses its top as the filter shuts           | Cutoff, resonance        |
-| Envelope           | The note is printed under a pen as the page goes by                         | Four faders              |
-| Sixteen steps      | The scroll plays the row and stamps the number of each step on the paper    | Press keys on the way    |
-| One circuit, twice | The case opens; a black board and the same board in red                     | Watch A, B and their sum |
-| Seven sockets      | The back, a line from every socket to its name                              | Walk round it            |
-| Now tune it        | Straight down again                                                         | Bring the knob to zero   |
+| Screen             | Seen                                                                     | Done                     |
+| ------------------ | ------------------------------------------------------------------------ | ------------------------ |
+| Name               | The word from wall to wall; the scroll pulls its two prints apart        | Hold the knob            |
+| Play               | The instrument from the player's side                                    | Every knob and key works |
+| Filter             | Rings on the paper; the heading loses its top as the filter shuts        | Cutoff, resonance        |
+| Envelope           | The note is printed under a pen as the page goes by                      | Four faders              |
+| Sixteen steps      | The scroll plays the row and stamps the number of each step on the paper | Press keys on the way    |
+| One circuit, twice | The case opens; a black board and the same board in red                  | Watch A, B and their sum |
+| Seven sockets      | The back, a line from every socket to its name                           | Walk round it            |
+| Now tune it        | Straight down again                                                      | Bring the knob to zero   |
 
 **Zero** is the one event of the site. As a hand, or the end of the page, brings the knob down, rings spread from it, beat slower and slower and leave nothing of the page but the name. At zero they land. Black rings, a red knob and the word stand still for a second and a half, without a sound. Then the two voices sound as one. Red runs out of the knob to the edges and the knob dissolves in it, DE leaves the word, and TUNE comes to the middle and stays there while the note beats three times more and its waves go through every line. After four seconds the ring closes on the knob and the page is back. A key, a touch or the wheel ends it sooner.
 
