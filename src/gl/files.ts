@@ -14,8 +14,12 @@ export function bring(url: string): Promise<Blob> {
   return file;
 }
 
-/** What the first picture needs; the case is there as well when it is not seen from above. */
-export const first = (base: string, small: boolean, above: boolean): string[] =>
-  [small ? 'print-s.webp' : 'print.webp', 'ao-panel.webp', 'ao-floor.webp', 'd1.glb']
-    .concat(above ? [] : ['d1-case.glb'])
-    .map((name) => `${base}models/${name}`);
+/** What the first picture needs: all of the instrument that can be seen while it is shut. */
+export const first = (base: string, small: boolean): string[] =>
+  [
+    small ? 'print-s.webp' : 'print.webp',
+    'ao-panel.webp',
+    'ao-floor.webp',
+    'd1.glb',
+    'd1-case.glb',
+  ].map((name) => `${base}models/${name}`);

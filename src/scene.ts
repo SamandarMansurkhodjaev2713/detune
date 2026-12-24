@@ -33,8 +33,8 @@ function plain(director: Director): void {
 }
 
 /**
- * The model comes after the first picture and the text. First what is seen from above, then the case, and the
- * two boards when somebody has begun to scroll towards them.
+ * The model comes after the first picture and the text. The two boards inside it come when somebody has begun to
+ * scroll towards them; without them the case only stays shut.
  */
 export async function scene(
   director: Director,
@@ -47,15 +47,14 @@ export async function scene(
   try {
     if (!canvas || !document.createElement('canvas').getContext('webgl2'))
       throw new Error('no webgl');
-    const above = $('.hero') !== null;
-    const files = first(base, tall.matches, above).map(bring);
+    const files = first(base, tall.matches).map(bring);
     const late = pause(PATIENCE).then(() => {
       throw new Error('late');
     });
     const { Stage } = await Promise.race([import('./gl/stage'), late]);
     await Promise.race([Promise.all(files), late]);
     s = new Stage(canvas, tall.matches, base);
-    await s.load(above);
+    await s.load();
   } catch {
     plain(director);
     opening.ready();
@@ -72,8 +71,6 @@ export async function scene(
   guard(canvas, s, director);
   await opening.over;
   try {
-    await insist(() => s.fill());
-    director.touch();
     if (!$('.apart')) return;
     if (scrollY < 10)
       await new Promise((go) => {
@@ -82,7 +79,7 @@ export async function scene(
     await insist(() => s.open());
     director.touch();
   } catch {
-    plain(director);
+    /* it stays shut */
   }
 }
 

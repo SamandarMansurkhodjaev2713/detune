@@ -90,7 +90,7 @@ export class Device {
     this.pose(0);
   }
 
-  /** The case. From above it cannot be seen, so it comes after the first picture. */
+  /** The case with the names of its sockets. */
   async box(url: string): Promise<Group> {
     const tray = this.make(await model(url), 'tray');
     tray.add(this.labels());

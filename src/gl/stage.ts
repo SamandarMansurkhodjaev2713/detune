@@ -57,8 +57,7 @@ const RAD = Math.PI / 180;
 /** One scene, one renderer, one camera for the whole site. */
 export class Stage {
   readonly device = new Device();
-  /** The case is under the panel, and the boards are in the case. */
-  whole = false;
+  /** The boards are in the case. */
   full = false;
   private readonly gl: WebGLRenderer;
   private readonly scene = new Scene();
@@ -131,8 +130,8 @@ export class Stage {
     return t;
   }
 
-  /** What the first picture needs. With `above` it is seen from straight above, and the case may come later. */
-  async load(above: boolean): Promise<void> {
+  /** All of the instrument that is seen while it is shut. */
+  async load(): Promise<void> {
     const [print, aoPanel, aoFloor] = await Promise.all([
       this.map(this.small ? 'print-s' : 'print'),
       this.map('ao-panel'),
@@ -155,10 +154,7 @@ export class Stage {
       this.maps.push(atlas);
     }
     await this.device.load(`${this.base}models/d1.glb`, print, aoPanel);
-    if (!above) {
-      this.device.root.add(await this.device.box(`${this.base}models/d1-case.glb`));
-      this.whole = true;
-    }
+    this.device.root.add(await this.device.box(`${this.base}models/d1-case.glb`));
     await breath();
     this.scene.add(this.paper.mesh, this.device.root);
     // compile everything before the first visible frame
@@ -192,13 +188,7 @@ export class Stage {
     this.plates.draw(this.gl);
   }
 
-  /** The parts that the first picture does without, each when it is asked for and never in one long step. */
-  async fill(): Promise<void> {
-    if (this.whole) return;
-    await this.join(await this.device.box(`${this.base}models/d1-case.glb`));
-    this.whole = true;
-  }
-
+  /** What is seen only when the case is opened. */
   async open(): Promise<void> {
     if (this.full) return;
     const ao = await this.map('ao-board');

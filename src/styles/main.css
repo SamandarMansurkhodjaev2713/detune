@@ -621,9 +621,11 @@ html:not(.js) .still,
   /* the wide word and its second plate must not widen the page */
   overflow: clip;
 }
+/* as far down as the lines of the scene go: see hero in gl/shots.ts */
 .grating {
   position: absolute;
-  inset: var(--bar) 0 73%;
+  inset: var(--bar) 0 auto;
+  height: calc(50svh - 0.0618 * min(100svh / 0.284, 100vw / 0.4) - var(--bar));
   background:
     repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 10px),
     repeating-linear-gradient(90deg, var(--red) 0 5.12px, transparent 5.12px 10.24px), var(--paper);
@@ -823,8 +825,9 @@ html:not(.js) .still,
 .tuning:not(.inked) .btn .two::after {
   opacity: 0;
 }
+/* where a photograph lies over it, it is there whole before the photograph goes */
 .rolling #stage,
-.tuning #stage {
+.p-home #stage {
   transition: none;
 }
 
@@ -2102,6 +2105,7 @@ summary {
 }
 .lost .grating {
   inset: var(--bar) 0 0;
+  height: auto;
 }
 .lost .card {
   z-index: 2;
@@ -2475,7 +2479,7 @@ summary {
     font-size: 19px;
   }
   .grating {
-    inset: var(--bar) 0 86%;
+    height: calc(50svh - 0.0815 * min(100svh / 0.238, 100vw / 0.103) - var(--bar));
   }
   .draft {
     --m: min(100svh / 0.238, 100vw / 0.103) * 1.069;

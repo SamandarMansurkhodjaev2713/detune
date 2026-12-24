@@ -3,7 +3,7 @@
 ## What makes it light
 
 - **The first picture is the page itself.** Styles are inside the HTML, and the instrument is there as two small photographs, one for each plate. The scene comes after them, in its own file, and never blocks a tap.
-- **The model comes in the order it is seen.** First what can be seen from above. The case follows after the opening, the two boards when the page begins to move towards them. A file that does not arrive in ten seconds leaves the pictures in its place, and everything can still be played.
+- **The boards come when somebody moves towards them.** They are half of the model and are seen only while the case is open. A file of the first picture that does not arrive in ten seconds leaves the pictures in its place, and everything can still be played.
 - **One loop, and it sleeps.** Everything that moves is asked by one `requestAnimationFrame`. Fourteen seconds after the last action and in a hidden tab nothing is drawn at all.
 - **Draw what has changed.** While only the printing plates or the rings of zero move, the finished picture under them is kept and the model is not drawn again. Shadows are drawn again only when a knob, a key or the case has moved.
 - **The print is one texture.** Labels, lines and scales of the panel are a two-channel texture of 4096 × 2115, half of that on a phone. Contact shadows are baked into four small maps.
@@ -14,12 +14,13 @@
 
 ## Sizes
 
-| What                        | Size                                              |
-| --------------------------- | ------------------------------------------------- |
-| Script before the scene     | 35 KB gzip                                        |
-| Scene with Three.js         | 154 KB gzip                                       |
-| Model                       | 669 KB, 93 628 triangles                          |
-| Textures in memory, counted | about 59 MB on a computer, about 31 MB on a phone |
+| What                        | Size                                                      |
+| --------------------------- | --------------------------------------------------------- |
+| Script before the scene     | 37 KB gzip                                                |
+| Scene with Three.js         | 154 KB gzip                                               |
+| First screen, all of it     | 855 KB on a computer, 815 KB on a phone                   |
+| Model                       | 343 KB at first, 312 KB with the boards, 93 628 triangles |
+| Textures in memory, counted | about 59 MB on a computer, about 31 MB on a phone         |
 
 ## Smoothness, 24 December
 

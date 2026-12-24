@@ -114,8 +114,6 @@ export class Director {
   private walk = 0;
   /** Seconds under the sheet of the envelope. */
   private under = 0;
-  /** How far the camera may leave its place above the panel: there it waits for the case of the instrument. */
-  private body = -1;
   /** How far the layers may part: the boards between them come last. */
   private layers = 0;
   private readonly guide = new Guide();
@@ -459,7 +457,7 @@ export class Director {
     if (at.a.name === 'apart')
       apart = smooth(at.local / 0.5) * (1 - smooth((at.local - 0.86) / 0.14));
     if (quiet) apart = Number(name === 'apart');
-    const coming = this.arrive(stage, hero && !at.k, dt, quiet);
+    const coming = this.arrive(stage, dt, quiet);
     apart *= smooth(this.layers);
     if (this.parts.length === 1 && name !== 'lost' && name !== 'specs' && this.end)
       shot.az += (this.eased / this.end) * 16;
@@ -491,7 +489,6 @@ export class Director {
     if (row && !quiet) this.along(shot, at, row, dt);
     if (at.a.name === 'zero' && !tall.matches && !quiet) this.nears(shot, at.local);
     if (tall.matches && !quiet) this.walks(shot, at, k);
-    if (this.body < 1) Object.assign(shot, mix(hero ? a : take('hero'), shot, smooth(this.body)));
     const c = cents(d1.panel);
     const stamping = this.stamp.step(dt, d1.now, d1.steps[d1.now] ?? false, d1.running, row, c);
     const v = this.moment.view;
@@ -544,15 +541,11 @@ export class Director {
     return awake || sharpening || rolling;
   }
 
-  /** The parts that were left for later are on their way, or there. True while the picture makes room for them. */
-  private arrive(stage: Stage, above: boolean, dt: number, quiet: boolean): boolean {
-    const [whole, full] = [Number(stage.whole), Number(stage.full)];
-    // from above nobody can see the case come
-    if (this.body < 0 || above || quiet) this.body = whole;
-    if (quiet) this.layers = full;
-    this.body = Math.min(whole, this.body + dt / 0.7);
-    this.layers = Math.min(full, this.layers + dt / 0.6);
-    return this.body !== whole || this.layers !== full;
+  /** The layers may part as far as the boards between them have come. */
+  private arrive(stage: Stage, dt: number, quiet: boolean): boolean {
+    const full = Number(stage.full);
+    this.layers = quiet ? full : Math.min(full, this.layers + dt / 0.6);
+    return this.layers !== full;
   }
 
   /** A phone shows less at a time, so there the camera walks: no two stops of the scroll are alike. */
