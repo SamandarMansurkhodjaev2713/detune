@@ -1,6 +1,7 @@
 import { player } from '../audio/player';
 import { d1 } from '../state/instrument';
 import { clamp, type Knob } from '../state/params';
+import { smooth } from './loop';
 
 /**
  * A knob in the hands of the scroll. Inside its section it goes where the scroll puts it, past the section it
@@ -52,6 +53,8 @@ export class Guide {
   private readonly sustain = new Hand('sustain');
   private readonly release = new Hand('release');
   private readonly detune = new Hand('detune', 0.4);
+  /** The same knob on the first screen: a hand on it there says nothing about the end of the page. */
+  private readonly apart = new Hand('detune', 0.7);
   private been = false;
   private plays = false;
 
@@ -77,11 +80,15 @@ export class Guide {
     pull(this.sustain, 0.4, 0.76, 0.28);
     pull(this.release, 0.7, 1.2, 0.5);
     this.steps(way('sequence'));
+    // the first thing the scroll does is what the instrument is called
+    const first = way('hero') ?? 0;
+    if (!moment)
+      this.apart.put(first > 0.03, dt, (of) => clamp(of + 0.42 * smooth((first - 0.03) / 0.6)));
     if (moment) this.been = true;
     // the voices are brought together once; after that the knob belongs to the visitor
     const end = way('zero');
     if (this.been && end !== null) return;
-    this.detune.put(end !== null, dt, (of) => of * (1 - clamp(((end ?? 0) - 0.4) / 0.5)));
+    this.detune.put(end !== null, dt, (of) => of * (1 - clamp(((end ?? 0) - 0.24) / 0.62)));
   }
 
   /** The row plays under the scroll like a musical box: forwards, backwards and as fast as it is turned. */

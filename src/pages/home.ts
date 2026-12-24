@@ -17,12 +17,12 @@ export function home(c: Ctx): string {
   const t = c.t;
   const k = t.play.knobs;
   return `<main id="main">
-<section class="hero" data-shot="hero">
+<section class="hero" data-shot="hero"><div class="stand">
 <div class="grating" aria-hidden="true"></div>
 ${draft()}
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
 <div class="under"><p class="lead" data-own="lead">${t.hero.lead}</p><p class="more" data-own="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
-</section>
+</div></section>
 
 <section class="play" data-shot="play">
 ${panel(c)}

@@ -251,24 +251,24 @@ h2.two {
 .waves path {
   vector-effect: non-scaling-stroke;
   transform-origin: 0 12px;
-  scale: 1 0.55;
+  scale: 1 0.8;
   transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .waves::after {
   content: '';
   position: absolute;
   z-index: 1;
-  left: 1px;
-  top: 10px;
-  width: 30px;
+  left: 3px;
+  top: 10.5px;
+  width: 26px;
   height: 3px;
   background: var(--ink);
-  box-shadow: 0 0 0 2px var(--paper);
-  rotate: -36deg;
+  box-shadow: 0 0 0 1.5px var(--paper);
+  rotate: -62deg;
   transition: scale 0.24s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .sound-key:hover .waves path {
-  scale: 1 0.75;
+  scale: 1 1.1;
 }
 .sound-key:active .waves path {
   scale: 1 0.1;
@@ -546,7 +546,8 @@ main > section {
   z-index: 2;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  /* the sheets stand on the bottom row wherever the bars of the browser leave it */
+  height: 100dvh;
   padding: var(--bar) 0 var(--desk);
   overflow: hidden;
 }
@@ -601,7 +602,13 @@ html:not(.js) .still,
   object-fit: contain;
 }
 
+/* the first screen stands for a while: the scroll turns the knob before it moves the page */
 .hero {
+  height: calc(100svh + 62vh);
+}
+.stand {
+  position: sticky;
+  top: 0;
   height: 100vh;
   height: 100svh;
   /* the wide word and its second plate must not widen the page */
@@ -621,13 +628,13 @@ html:not(.js) .still,
 /* the line plate, laid over the place where the camera will show the model: see hero in gl/shots.ts */
 .draft {
   /* pixels in a metre, with the panel a little nearer to the eye than the paper */
-  --m: min(100lvh / 0.284, 100vw / 0.4) * 1.0465;
+  --m: min(100svh / 0.284, 100vw / 0.4) * 1.0465;
   --x: 0;
   --z: 0.0784;
   position: absolute;
   z-index: 1;
   inset: 0 0 auto;
-  height: 100lvh;
+  height: 100svh;
   overflow: clip;
   visibility: hidden;
 }
@@ -680,7 +687,7 @@ html:not(.js) .draft {
   --az: var(--w-az);
   --el: var(--w-el);
   --rise: var(--w-up);
-  --m: min(100lvh / var(--h), 100vw / var(--w));
+  --m: min(100svh / var(--h), 100vw / var(--w));
   position: fixed;
   z-index: 0;
   pointer-events: none;
@@ -688,9 +695,9 @@ html:not(.js) .draft {
 }
 .draft.far svg {
   left: calc(50% + var(--sx) * 100vw);
-  top: calc(50% + var(--sy) * 100lvh);
+  top: calc(50% + var(--sy) * 100svh);
   /* half the window over the tangent of half the angle of the lens, 24 degrees */
-  transform: translate(-50%, -50%) perspective(calc(100lvh * 2.3523)) rotateX(var(--el))
+  transform: translate(-50%, -50%) perspective(calc(100svh * 2.3523)) rotateX(var(--el))
     rotateZ(var(--az)) translateZ(calc(var(--rise) * var(--m)));
 }
 .gl .draft.far:not(.rolling),
@@ -2223,7 +2230,7 @@ summary {
     font-size: 15px;
   }
   .zero .card {
-    width: min(46vw, 400px);
+    width: 45vw;
     bottom: calc(var(--desk) - 2px);
     padding: 12px 16px 14px;
   }
@@ -2265,16 +2272,17 @@ summary {
     display: none;
   }
   .bar .btn {
-    margin: 0 10px;
-    padding: 0 14px;
+    margin: 0 8px;
+    padding: 0 12px;
     font-size: 16px;
   }
   .cell {
-    padding: 0 12px;
+    min-width: 48px;
+    padding: 0 9px;
   }
   .mark {
     font-size: 20px;
-    padding: 0 16px;
+    padding: 0 8px 0 16px;
   }
   .menu {
     --go: 0px;
@@ -2328,9 +2336,9 @@ summary {
     inset: var(--bar) 0 86%;
   }
   .draft {
-    --m: min(100lvh / 0.23, 100vw / 0.103) * 1.069;
+    --m: min(100svh / 0.238, 100vw / 0.103) * 1.069;
     --x: 0.02;
-    --z: 0.0458;
+    --z: 0.042;
   }
   .draft.far {
     --w: var(--t-w);
@@ -2575,6 +2583,22 @@ summary {
   .play .card p {
     font-size: 21px;
   }
+  .under {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .under .more {
+    display: block;
+    font-size: 18px;
+    line-height: 1.32;
+  }
+  .lead {
+    font-size: 30px;
+  }
+  .aim {
+    display: none;
+  }
   .play .card,
   .band,
   .side,
@@ -2615,6 +2639,23 @@ summary {
 }
 /* a short phone: the case comes down to the traces, so they get a sheet of their own */
 @media (max-aspect-ratio: 4/5) and (max-height: 780px) {
+  /* the keys on the paper need their place above the sixteen buttons */
+  .sequence .band {
+    padding-block: 12px;
+  }
+  .sequence .band h2 {
+    font-size: 32px;
+  }
+  .sequence .band p {
+    line-height: 1.3;
+  }
+  .sequence .grid {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .grid button {
+    min-height: 44px;
+  }
   .traces {
     right: 0;
     left: 0;
@@ -2636,11 +2677,11 @@ summary {
     font-size: 14px;
   }
   .cell {
-    min-width: 48px;
-    padding: 0 8px;
+    min-width: 44px;
+    padding: 0 6px;
   }
   .mark {
-    padding: 0 12px;
+    padding: 0 6px 0 12px;
   }
   .sheet h1 {
     font-size: 9.4vw;
@@ -2672,6 +2713,11 @@ html:not(.js) .pin,
   overflow: visible;
   display: grid;
   gap: 24px;
+}
+html:not(.js) .stand,
+.nogl .stand {
+  position: relative;
+  height: 100%;
 }
 html:not(.js) .hero,
 .nogl .hero {

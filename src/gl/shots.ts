@@ -155,10 +155,11 @@ export const WIDE: Record<ShotName, Shot> = {
 /** On a phone the instrument stands on its side, so it is as tall as the screen. */
 export const TALL: Record<ShotName, Shot> = {
   hero: s({
-    at: [-0.02, 0, -0.0458],
+    // the same numbers stand in the style sheet, for the line drawing
+    at: [-0.02, 0, -0.042],
     el: 90,
     w: 0.103,
-    h: 0.23,
+    h: 0.238,
     rect: [-FAR, -FAR, FAR, -0.1235],
   }),
   play: s({
@@ -247,7 +248,13 @@ export const LOW: Record<ShotName, Shot> = {
   ...WIDE,
   // the line drawing in the style sheet stands by the same number
   hero: s({ ...WIDE.hero, at: [0, 0, -0.096], rect: [-FAR, -FAR, FAR, -0.1578] }),
-  zero: s({ ...WIDE.zero, w: 0.74, sx: -0.237 }),
+  zero: s({ ...WIDE.zero, w: 0.79, sx: -0.228 }),
+};
+/** An upright phone whose browser keeps a third of the height for itself: less picture above the sheets. */
+export const SHORT: Record<ShotName, Shot> = {
+  ...TALL,
+  sequence: s({ ...TALL.sequence, w: 0.2, h: 0.4, sy: -0.27 }),
+  apart: s({ ...TALL.apart, w: 0.42, sy: -0.15 }),
 };
 
 export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;

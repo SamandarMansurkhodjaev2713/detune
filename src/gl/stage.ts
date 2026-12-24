@@ -25,6 +25,8 @@ import type { Shot } from './shots';
 
 export interface Frame {
   shot: Shot;
+  /** The height of the window as it is seen now, pixels: a phone hides and shows its bars. */
+  high: number;
   /** The drawing the paper is leaving and the one it is taking. */
   modes: [number, number, number];
   /** Rotation by hand, degrees. */
@@ -230,7 +232,9 @@ export class Stage {
     const { shot: s } = f;
     const az = (s.az + f.turn) * RAD;
     const el = Math.min(90, Math.max(8, s.el + f.tilt)) * RAD;
-    const span = Math.max(s.h, (s.w * this.h) / this.w);
+    // the canvas is as tall as the window can get; what has to fit has to fit in what is seen of it now
+    const seen = f.high || this.h;
+    const span = Math.max(s.h, (s.w * seen) / this.w) * (this.h / seen);
     const far = span / 2 / Math.tan((FOV * RAD) / 2);
     this.aim.set(...s.at);
     this.eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
@@ -244,7 +248,8 @@ export class Stage {
     this.camera.aspect = this.w / this.h;
     this.camera.near = far * 0.3;
     this.camera.far = far + 24;
-    this.camera.setViewOffset(this.w, this.h, -s.sx * this.w, -s.sy * this.h, this.w, this.h);
+    const down = (this.h - seen) / 2 - s.sy * seen;
+    this.camera.setViewOffset(this.w, this.h, -s.sx * this.w, down, this.w, this.h);
     this.camera.updateMatrixWorld();
   }
 

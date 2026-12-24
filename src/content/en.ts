@@ -237,7 +237,7 @@ export const en = {
       lead: both
         ? `Nos. ${o.no} and ${o.no + 1} are yours. Each has one voice slightly wrong.`
         : `No. ${o.no} of 500 is yours. One of its voices is slightly wrong.`,
-      more: `${side} sides, batch one, ships in March. Until then you have this one: switch the sound on and tune it.`,
+      more: `${side} sides, ships in March. Until then you have this one: switch the sound on and tune it.`,
       batch: both
         ? `Nos. ${o.no} and ${o.no + 1} are kept for you and ship in March.`
         : `No. ${o.no} is kept for you and ships in March.`,

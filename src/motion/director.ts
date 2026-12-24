@@ -1,4 +1,4 @@
-import { mix, type Shot, type ShotName, TALL, WIDE, LOW, lerp } from '../gl/shots';
+import { mix, type Shot, type ShotName, TALL, WIDE, LOW, SHORT, lerp } from '../gl/shots';
 import type { Frame, Stage } from '../gl/stage';
 import { touch } from '../audio/touch';
 import { d1 } from '../state/instrument';
@@ -55,12 +55,14 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
  * the way. A sheet along the bottom may stay long, so that no part of the scroll is without words.
  */
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
-  play: [0.55, 0.2],
-  filter: [0.34, 0.3],
+  // the first screen has its words from the start and gives them back to the scroll
+  hero: [1, 0.3],
+  play: [0.46, 0.3],
+  filter: [0.3, 0.3],
   zero: [0.5, 2],
   // a whole sheet: it is laid over the page and taken off again
   envelope: [0.45, 0.3],
-  sequence: [0.36, 0.8],
+  sequence: [0.3, 0.8],
   apart: [0.84, 0.13],
   back: [0.16, 0.42],
 };
@@ -136,6 +138,8 @@ export class Director {
   private laid = '';
   private still = 0;
   private slow = 0;
+  /** The height of the window as the camera takes it, a little behind the real one. */
+  private high = 0;
   private softened = 0;
   private cutTo: ShotName | null = null;
 
@@ -321,6 +325,7 @@ export class Director {
       this.spin !== 0 ||
       this.parted !== this.partedTo ||
       this.mono !== mono ||
+      this.high !== this.vh ||
       now < this.flatUntil;
     return this.stage ? this.film(this.stage, at, name, show, dt, now, quiet, busy) : busy;
   }
@@ -414,17 +419,23 @@ export class Director {
     quiet: boolean,
     busy: boolean,
   ): boolean {
-    const set = tall.matches ? TALL : low.matches ? LOW : WIDE;
-    let a: Shot = set[at.a.name];
-    const b: Shot = set[at.b.name];
+    this.high = this.high && !quiet ? this.high + (this.vh - this.high) * ease(dt, 0.12) : this.vh;
+    if (Math.abs(this.vh - this.high) < 0.5) this.high = this.vh;
+    // bars that come and go change the shape of a phone, so its two stagings blend
+    const stub = tall.matches ? clamp((this.vw / this.high - 0.48) / 0.1) : 0;
+    const take = (n: ShotName): Shot =>
+      tall.matches
+        ? mix(TALL[n], SHORT[n], this.vw < 700 ? stub : 0)
+        : (low.matches ? LOW : WIDE)[n];
+    const a = take(at.a.name);
+    const b = take(at.b.name);
     const hero = at.a.name === 'hero';
     if (hero) {
       // straight above the sheet a scrolled pixel is a pixel of paper, so print and type move as one
-      const span = Math.max(a.h, (a.w * this.vh) / this.vw);
+      const metres = Math.max(a.h / this.high, a.w / this.vw);
       // the frame that is kept for a jump still belongs to the old place
-      const y = this.leaping ? this.eased : this.lastY;
-      const gone = Math.min(1, y / Math.max(1, at.a.height));
-      a = { ...a, at: [a.at[0], a.at[1], a.at[2] + gone * span] };
+      const y = (this.leaping ? this.eased : this.lastY) - Math.max(0, at.a.height - this.vh);
+      a.at = [a.at[0], a.at[1], a.at[2] + clamp(y, 0, this.vh) * metres];
     }
     const k = quiet ? Number(at.k >= 0.5) : smooth(hero ? (at.k - 0.3) / 0.7 : at.k);
     const shot = mix(a, b, k);
@@ -441,7 +452,7 @@ export class Director {
     // whole, the instrument is low and near; the picture steps back only as the layers rise
     const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
     shot.at[1] -= (tall.matches ? 0.115 : 0.062) * whole;
-    shot.w -= (tall.matches ? 0.05 : 0.12) * whole;
+    shot.w -= (tall.matches ? 0.05 * (1 - stub) : 0.12) * whole;
     shot.h -= (tall.matches ? 0.3 : 0.08) * whole;
     if (!tall.matches && !quiet && at.a !== at.b) {
       // a sheet along the bottom has its room before the camera is there, and until the sheet has gone
@@ -460,11 +471,12 @@ export class Director {
     if (at.a.name === 'sequence' && !tall.matches && !quiet)
       shot.az += (0.5 - at.local) * 30 * (1 - k);
     if (row && !quiet) this.along(shot, at, row, dt);
+    if (at.a.name === 'zero' && !tall.matches && !quiet) this.nears(shot, at.local);
     if (tall.matches && !quiet) this.walks(shot, at, k);
     const c = cents(d1.panel);
     const stamping = this.stamp.step(dt, d1.now, d1.steps[d1.now] ?? false, d1.running, row, c);
     const v = this.moment.view;
-    if (v) Object.assign(shot, mix(shot, set.tuned, v));
+    if (v) Object.assign(shot, mix(shot, take('tuned'), v));
     // the rings are the only print on the sheet then
     shot.ink *= 1 - v;
 
@@ -474,6 +486,7 @@ export class Director {
     const p = d1.panel;
     const f: Frame = {
       shot,
+      high: this.high,
       modes: [a.mode, b.mode, a.mode === b.mode ? 0 : k],
       turn: this.turn * (1 - v),
       tilt: this.tilt * (1 - v),
@@ -525,13 +538,26 @@ export class Director {
     // along the back wall from the first socket to the last
     if (at.a.name === 'back') shot.at[0] += (0.058 - 0.094 * at.local) * (1 - k);
     else if (at.b.name === 'back') shot.at[0] += 0.058 * k;
-    if (at.a !== at.b || !this.foot) return;
     // the foot of the page pushes the last sheet up, and the instrument makes room
-    const foot = this.foot.offsetHeight;
-    const up = clamp((this.eased - this.end + foot) / foot);
+    const up = at.a.name === 'zero' ? this.footed() : 0;
     shot.w += 0.13 * up;
     shot.h += 0.3 * up;
     shot.sy -= 0.265 * up;
+  }
+
+  /** How much of the foot of the page is in the window. */
+  private footed(): number {
+    const foot = this.foot?.offsetHeight ?? 0;
+    return foot ? clamp((this.eased - this.end + foot) / foot) : 0;
+  }
+
+  /** On the way to zero the camera leans to the red knob, and at the foot of the page it stands back. */
+  private nears(shot: Shot, local: number): void {
+    const near = smooth(local / 0.75) * (1 - this.footed());
+    shot.w -= 0.12 * near;
+    shot.h -= 0.07 * near;
+    shot.at[0] += (BIG.x - shot.at[0]) * near * 0.7;
+    shot.at[2] += (BIG.z - shot.at[2]) * near;
   }
 
   /** The camera walks along the row of keys: with the scroll, or with the key that sounds. */

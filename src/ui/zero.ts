@@ -58,7 +58,9 @@ export function zero(director: Director): void {
     d1.seated = true;
     player.tuned();
     navigator.vibrate?.(12);
-    const word = tunedWord(scrollY < 40);
+    // the word of the first screen, if it stands where the page puts it
+    const first = $('.stand')?.getBoundingClientRect().top ?? -1;
+    const word = tunedWord(Math.abs(first) < 40);
     const away = (['.bar', '.desk', 'main'] as const).map((s) =>
       $(s)?.animate(
         s === 'main'
