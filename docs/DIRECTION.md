@@ -6,13 +6,13 @@
 
 **What a visitor does.** Turns the red knob, hears the beat, understands detune without reading about it, then orders. The sound row never leaves the screen. The page is silent until its switch at the top, or a key that plays, is pressed.
 
-**One place.** The D-1 stands on a sheet of paper that carries two gratings. The first screen looks straight down at it. Scrolling moves the paper one pixel per pixel, then the camera leaves the vertical and walks round the instrument. It is one scene with one model, never a set of separate pictures.
+**One place.** The D-1 stands on a sheet of paper that carries two gratings. The first screen looks straight down at it, and the first turn of the wheel does what the instrument is called: the knob goes up, the two prints of the name move apart. Only then does the paper start to move, one pixel per pixel, and the camera leaves the vertical and walks round the instrument. It is one scene with one model, never a set of separate pictures.
 
 ## Screens
 
 | Screen             | Seen                                                                        | Done                     |
 | ------------------ | --------------------------------------------------------------------------- | ------------------------ |
-| Name               | The word from wall to wall, moiré behind it, the red knob rising from below | Hold the knob            |
+| Name               | The word from wall to wall; the scroll pulls its two prints apart           | Hold the knob            |
 | Play               | The instrument from the player's side                                       | Every knob and key works |
 | Filter             | Rings on the paper; the heading loses its top as the filter shuts           | Cutoff, resonance        |
 | Envelope           | The note is printed under a pen as the page goes by                         | Four faders              |

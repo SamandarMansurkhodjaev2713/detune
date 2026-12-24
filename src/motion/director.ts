@@ -1,4 +1,4 @@
-import { mix, type Shot, type ShotName, TALL, WIDE, LOW, SHORT, lerp } from '../gl/shots';
+import { mix, type Shot, type ShotName, TALL, WIDE, LOW, SHORT, PAGE, lerp } from '../gl/shots';
 import type { Frame, Stage } from '../gl/stage';
 import { touch } from '../audio/touch';
 import { d1 } from '../state/instrument';
@@ -10,7 +10,7 @@ import { Waves } from '../ui/waves';
 import { Stamp } from './figure';
 import { Guide } from './guide';
 import { Moment } from './moment';
-import { calm, loop, low, smooth, tall } from './loop';
+import { calm, loop, low, page, smooth, tall } from './loop';
 
 interface Part {
   el: HTMLElement;
@@ -422,11 +422,13 @@ export class Director {
     this.high = this.high && !quiet ? this.high + (this.vh - this.high) * ease(dt, 0.12) : this.vh;
     if (Math.abs(this.vh - this.high) < 0.5) this.high = this.vh;
     // bars that come and go change the shape of a phone, so its two stagings blend
-    const stub = tall.matches ? clamp((this.vw / this.high - 0.48) / 0.1) : 0;
+    const stub = tall.matches && !page.matches ? clamp((this.vw / this.high - 0.48) / 0.1) : 0;
     const take = (n: ShotName): Shot =>
-      tall.matches
-        ? mix(TALL[n], SHORT[n], this.vw < 700 ? stub : 0)
-        : (low.matches ? LOW : WIDE)[n];
+      page.matches
+        ? mix(PAGE[n], PAGE[n], 0)
+        : tall.matches
+          ? mix(TALL[n], SHORT[n], stub)
+          : mix((low.matches ? LOW : WIDE)[n], WIDE[n], 0);
     const a = take(at.a.name);
     const b = take(at.b.name);
     const hero = at.a.name === 'hero';
@@ -536,7 +538,9 @@ export class Director {
       shot.h -= 0.25 * near;
     }
     // along the back wall from the first socket to the last
-    if (at.a.name === 'back') shot.at[0] += (0.058 - 0.094 * at.local) * (1 - k);
+    if (page.matches) {
+      if (at.a.name === 'back') shot.az += (at.local - 0.5) * 6 * (1 - k);
+    } else if (at.a.name === 'back') shot.at[0] += (0.058 - 0.094 * at.local) * (1 - k);
     else if (at.b.name === 'back') shot.at[0] += 0.058 * k;
     // the foot of the page pushes the last sheet up, and the instrument makes room
     const up = at.a.name === 'zero' ? this.footed() : 0;
@@ -630,7 +634,7 @@ export class Director {
     this.wires.forEach((el, i) => {
       // from under the name printed on the case, or the line would strike it out
       const q = stage.point(0.132 - i * 0.04, -0.0042, -0.0885);
-      const upright = tall.matches;
+      const upright = tall.matches && !page.matches;
       const deep = (i % 2) * 34;
       const at = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
       if (at === this.hung[i]) return;

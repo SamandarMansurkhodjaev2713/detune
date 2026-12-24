@@ -451,6 +451,11 @@ html:not(.js) .sound-key {
   background: var(--paper);
   border-top: var(--rule);
 }
+/* the readout grows and shrinks beside them, the keys do not */
+.desk .btn {
+  flex: none;
+  white-space: nowrap;
+}
 .hold {
   min-width: 232px;
   touch-action: none;
@@ -2317,11 +2322,11 @@ summary {
     padding: 0 12px;
     line-height: 1.12;
   }
-  .hold {
+  .desk .hold {
     flex: 1.7;
     white-space: normal;
   }
-  .run {
+  .desk .run {
     flex: 1;
   }
   .read {
@@ -2635,6 +2640,29 @@ summary {
   }
   .foot {
     flex-direction: row;
+  }
+  /* the back wall lies level, and every name hangs under its socket */
+  .wires {
+    --room: 96px;
+  }
+  .wires li::before {
+    left: -1px;
+    top: 0;
+    width: 2px;
+    height: var(--long, 0);
+  }
+  .wires span {
+    left: 0;
+    top: calc(var(--long, 0px) + 3px);
+    bottom: auto;
+    transform: translateX(-50%);
+  }
+  .gl .wires li::before {
+    transform: scaleY(0);
+    transform-origin: 0 0;
+  }
+  .gl .set .wires li::before {
+    transform: none;
   }
 }
 /* a short phone: the case comes down to the traces, so they get a sheet of their own */

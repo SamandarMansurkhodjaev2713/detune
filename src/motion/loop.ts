@@ -33,6 +33,8 @@ document.addEventListener('visibilitychange', () => {
 });
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const tall = matchMedia('(max-aspect-ratio: 4/5), (max-width: 760px)');
+/** A tablet held upright: as wide as a page, so it is not staged like a phone. */
+export const page = matchMedia('(max-aspect-ratio: 4/5) and (min-width: 700px)');
 /** A phone on its side. */
 export const low = matchMedia('(max-height: 460px) and (min-aspect-ratio: 4/5)');
 export const smooth = (x: number): number => {

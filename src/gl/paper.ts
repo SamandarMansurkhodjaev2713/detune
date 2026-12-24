@@ -98,7 +98,9 @@ float cover(float f,float d,out float far){
       shade: /* glsl */ `
   vec2 q=vec2(vW.x/.6+.5,.5-vW.z/.44);
   float in1=step(0.,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));
-  ao=mix(1.,mix(1.,texture2D(uAo,q,2.).r,in1),uShade);`,
+  // under the edge of a wooden side the shadow map starts a hair too late
+  float foot=length(max(abs(vec2(abs(vW.x)-.1795,vW.z))-vec2(.0085,.095),0.));
+  ao=mix(1.,mix(1.,texture2D(uAo,q,2.).r,in1)*mix(.3,1.,smoothstep(0.,.0036,foot)),uShade);`,
     });
     this.mesh = new Mesh(new PlaneGeometry(24, 24), material);
     this.mesh.rotation.x = -Math.PI / 2;
