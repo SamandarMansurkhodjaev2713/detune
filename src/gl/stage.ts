@@ -75,6 +75,8 @@ export class Stage {
   /** The part of the canvas, by side, that the scene is drawn in before it is spread over all of it. */
   private part = 1;
   private fit = 1;
+  /** Even at one pixel of the page to one pixel of the scene the frames come far too late. */
+  private weak = false;
   private grabbing = false;
   /** What the last drawn scene looked like, and whether its copy is there to be used again. */
   private shown = '';
@@ -214,15 +216,17 @@ export class Stage {
     return true;
   }
 
-  /** Asks for a coarser picture while something moves. */
-  soften(): void {
-    this.fit = Math.max(1 / this.sharp, this.fit - 0.15);
+  /** Asks for a coarser picture while something moves; `far` when the machine draws without a graphics card. */
+  soften(far: boolean): void {
+    const least = 1 / this.sharp;
+    this.weak ||= far && this.fit <= least;
+    this.fit = Math.max(this.weak ? least / 2 : least, this.fit - (far ? 0.4 : 0.15));
   }
 
   /** Goes to the density of motion or of rest gradually, so no frame jumps. True until it is there. */
   settle(awake: boolean, dt: number): boolean {
-    const to = awake ? this.fit : 1;
-    const step = dt * (awake ? 0.3 : 1.5);
+    const to = awake || this.weak ? this.fit : 1;
+    const step = this.weak ? 1 : dt * (awake ? 0.3 : 1.5);
     this.part += Math.min(step, Math.max(-step, to - this.part));
     return this.part !== to;
   }

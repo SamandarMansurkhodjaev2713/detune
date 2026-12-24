@@ -6,6 +6,7 @@ class Loop {
   private readonly tasks: Task[] = [];
   private id = 0;
   private last = 0;
+  private late = false;
 
   add(task: Task): void {
     this.tasks.push(task);
@@ -20,7 +21,10 @@ class Loop {
   }
 
   private readonly tick = (now: number): void => {
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
+    // one late frame must not throw things forward, but a machine that is always late has to keep the time
+    const took = this.last ? (now - this.last) / 1000 : 1 / 60;
+    const dt = Math.min(this.late ? 0.25 : 0.05, took);
+    this.late = took > 0.05;
     this.last = now;
     let busy = false;
     for (const t of this.tasks) busy = t(dt, now) || busy;

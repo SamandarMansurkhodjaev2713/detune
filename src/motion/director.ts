@@ -693,11 +693,12 @@ export class Director {
     });
   }
 
-  /** Gives up sharpness before it gives up frames, at most once in two seconds. */
+  /** Gives up sharpness before it gives up frames, at most once in two seconds; at once when frames crawl. */
   private pace(stage: Stage, dt: number, now: number): void {
-    this.slow = dt > 0.022 ? this.slow + 1 : Math.max(0, this.slow - 0.4);
-    if (this.slow < 14 || now - this.softened < 2000) return;
-    stage.soften();
+    const crawls = dt > 0.08;
+    this.slow = dt > 0.022 ? this.slow + (crawls ? 5 : 1) : Math.max(0, this.slow - 0.4);
+    if (this.slow < 14 || now - this.softened < (crawls ? 300 : 2000)) return;
+    stage.soften(crawls);
     this.slow = 0;
     this.softened = now;
   }
