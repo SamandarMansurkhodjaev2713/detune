@@ -82,6 +82,7 @@ export class Device {
   /** Where the big knob stands, for the light on its cap. */
   private readonly axis = new Vector2();
   private side: Side | null = null;
+  private own: Mesh | null = null;
   private readonly woodTo = [new Color(), new Color()];
 
   async load(url: string, maps: Maps): Promise<void> {
@@ -300,10 +301,11 @@ export class Device {
   /** A line of small print laid on a flat place. These words are too rare to live in the panel texture. */
   private words(width: number, size: number, ink: string, say: [string, number][]): Mesh {
     const c = document.createElement('canvas');
-    c.width = 4096;
+    // sixteen dots a millimetre, but not wider than any phone can hold
+    c.width = Math.min(4096, Math.round(width * 16_000));
     c.height = 64;
     const g = c.getContext('2d');
-    const px = 4096 / width;
+    const px = c.width / width;
     if (g) {
       g.font = `700 ${Math.min(52, size * px)}px Anybody, Arial, sans-serif`;
       g.textAlign = 'center';
@@ -318,6 +320,24 @@ export class Device {
     const mesh = new Mesh(new PlaneGeometry(width, 64 / px), m);
     this.junk.push(map, m, mesh.geometry);
     return mesh;
+  }
+
+  /** The number of the visitor's own copy, in red beside the name. Empty takes it away. */
+  mark(text: string): void {
+    if (this.own) {
+      this.panel.remove(this.own);
+      this.own.geometry.dispose();
+      const m = this.own.material as MeshStandardMaterial;
+      m.map?.dispose();
+      m.dispose();
+      this.own = null;
+    }
+    if (!text) return;
+    this.own = this.words(0.034, text.length > 8 ? 0.0027 : 0.0036, RED, [[text, 0]]);
+    this.own.rotation.x = -Math.PI / 2;
+    this.own.position.set(0.0155, FACE + 0.00016, -0.0742);
+    this.own.receiveShadow = true;
+    this.panel.add(this.own);
   }
 
   /** Socket names, printed under the sockets. */

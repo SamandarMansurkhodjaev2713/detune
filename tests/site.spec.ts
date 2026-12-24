@@ -170,9 +170,12 @@ test('the order: a mistake, a refusal, a success', async ({ page }) => {
   await expect(page).toHaveURL(/order\/$/);
   const pay = page.locator('.big');
   await pay.click();
-  await expect(page.locator('#mail-e')).toContainText('We need an email');
+  await expect(page.locator('#mail-e')).toContainText('The email is empty');
   await expect(page.locator('#mail')).toBeFocused();
-  await page.keyboard.type('ada@example.com');
+  await page.keyboard.type('ada@');
+  await pay.click();
+  await expect(page.locator('#mail-e')).toContainText('doesn’t look like an email');
+  await page.locator('#mail').fill('ada@example.com');
   await page.locator('details').click();
   await page.locator('.x-dec').check();
   await pay.click();
@@ -183,6 +186,49 @@ test('the order: a mistake, a refusal, a success', async ({ page }) => {
   await pay.press('Enter');
   await expect(page.locator('.done h2')).toHaveText('Two D-1s, ash sides');
   await expect(page.locator('.done p').first()).toContainText('ada@example.com');
+});
+
+test('after the order the site is the owner’s: reloaded, in Russian and until it is taken back', async ({
+  page,
+}) => {
+  await page.goto('order/');
+  await ready(page);
+  await page.locator('[name=side][value=black]').check();
+  await page.locator('#mail').fill('ada@example.com');
+  await page.locator('.big').click();
+  await expect(page.locator('.done h2')).toHaveText('One D-1, black sides');
+  const no = /, (\d+) of 500/.exec(
+    (await page.locator('.done p').first().textContent()) ?? '',
+  )?.[1];
+  expect(no).toBeTruthy();
+  // the address is not kept anywhere
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('ada@');
+
+  await page.reload();
+  await expect(page.locator('.done h2')).toHaveText('One D-1, black sides');
+  await expect(page.locator('#order')).toBeHidden();
+
+  await page.goto('./');
+  await expect(page.locator('.hero .lead')).toContainText(`No. ${no} of 500 is yours`);
+  await expect(page.locator('body')).not.toContainText('Pre-order, €1,290');
+  await page.goto('ru/');
+  await ready(page);
+  await expect(page.locator('.hero .lead')).toContainText(`№ ${no} из 500 ваш`);
+  await expect(page.locator('body')).not.toContainText('Предзаказ, 1290');
+  await page.locator('[data-lang]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.hero .lead')).toContainText(`No. ${no} of 500 is yours`);
+
+  await page.goto('order/');
+  await page.locator('.d-edit').click();
+  await expect(page.locator('.big')).toHaveText('Save the change');
+  await page.locator('#mail').fill('ada@example.com');
+  await page.locator('.big').click();
+  await expect(page.locator('.done p').first()).toContainText(`${no} of 500`);
+  await page.locator('.d-new').click();
+  await expect(page.locator('.big')).toContainText('200');
+  await page.goto('./');
+  await expect(page.locator('.hero .lead')).toContainText('One of them slightly wrong');
 });
 
 test('menu holds the focus and gives it back', async ({ page }) => {
@@ -255,6 +301,15 @@ test('an unknown address', async ({ page }) => {
   await expect(page.locator('.hear')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('a.btn', { hasText: 'Back to A' }).click();
   await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Detune');
+});
+
+test('an unknown address deep in the Russian part answers in Russian', async ({ page }) => {
+  const r = await page.goto('ru/nope/deep');
+  expect(r?.status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page.locator('h1')).toHaveText('Фальшь');
+  await page.locator('a.btn', { hasText: 'Вернуться' }).click();
+  await expect(page).toHaveURL(/\/ru\/$/);
 });
 
 test('without storage', async ({ context, page }) => {

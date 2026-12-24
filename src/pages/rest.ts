@@ -24,7 +24,7 @@ export const order = (c: Ctx): string => {
   const radio = (name: string, value: string, label: string, note = ''): string =>
     `<label class="opt"><input type="radio" name="${name}" value="${value}"><span><b>${label}</b>${note ? `<small data-note="${value}">${note}</small>` : ''}</span></label>`;
   return `<main id="main" class="sheet order" data-shot="order">${draft('order')}<div class="col">${still(c, 'order', t.still)}
-<h1>${two(t.title)}</h1>
+<h1>${two(t.title, 'span', '', 'data-own="title"')}</h1>
 <form novalidate id="order"><fieldset><legend>${t.batch}</legend>${radio('batch', '1', t.one, t.oneNote)}${radio('batch', '2', t.two, t.twoNote)}<p class="gone" role="status"></p></fieldset>
 <div class="b1"><fieldset><legend>${t.sides}</legend><div class="three">${(['walnut', 'ash', 'black'] as const).map((s) => radio('side', s, t.side[s])).join('')}</div></fieldset>
 <div class="pair"><p><label for="qty">${t.qty}</label><select id="qty" name="qty"><option>1</option><option>2</option></select></p>

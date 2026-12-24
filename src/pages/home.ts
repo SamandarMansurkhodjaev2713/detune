@@ -21,7 +21,7 @@ export function home(c: Ctx): string {
 <div class="grating" aria-hidden="true"></div>
 ${draft()}
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
-<div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
+<div class="under"><p class="lead" data-own="lead">${t.hero.lead}</p><p class="more" data-own="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
 </section>
 
 <section class="play" data-shot="play">
@@ -63,7 +63,7 @@ ${still(c, 'apart', t.apart.still)}</div>
 <section class="zero" data-shot="zero"><div class="pin"><div class="card"><h2>${two(t.zero.title)}</h2>
 <div class="z-say"><p class="z-done" role="status"></p><p class="z-ask">${t.zero.body}</p></div>
 <p class="acts"><button class="btn to0" type="button">${two(t.zero.to0)}</button><button class="btn to7" type="button">${two(t.zero.to7)}</button></p>
-<p class="z-batch">${t.zero.batch}</p><p class="acts">${orderButton(c)}</p></div></div>
+<p class="z-batch" data-own="batch">${t.zero.batch}</p><p class="acts">${orderButton(c)}</p></div></div>
 </section>
 ${foot(c)}</main>`;
 }

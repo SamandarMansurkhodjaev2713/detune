@@ -1,8 +1,11 @@
 import type { Director } from '../motion/director';
 import { touch } from '../audio/touch';
+import { en } from '../content/en';
+import { ru } from '../content/ru';
 import { calm, loop } from '../motion/loop';
 import { d1 } from '../state/instrument';
 import { $, speak, t } from './dom';
+import { claim } from './mine';
 
 const HALF = 380;
 const WHOLE = 780;
@@ -53,6 +56,8 @@ export function tongue(director: Director): void {
     busy = true;
     try {
       const doc = await fetched(url);
+      // an owner reads about their own copy in the other language too
+      claim(doc, doc.documentElement.lang === 'ru' ? ru : en);
       if (push) history.pushState(null, '', url + location.hash);
       here = location.pathname;
       await swap(doc, url, director);

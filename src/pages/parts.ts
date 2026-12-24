@@ -28,7 +28,7 @@ export interface Ctx {
 export const link = (c: Ctx, to: Page): string => c.base + PATHS[to] || './';
 
 export const orderButton = (c: Ctx): string =>
-  `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder)}</a>`;
+  `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', '', 'data-own="go"')}</a>`;
 
 export const still = (c: Ctx, name: string, alt: string): string =>
   `<img class="still still-${name}" src="${c.root}stills/${name}.webp" alt="${esc(alt)}" width="1440" height="900" loading="lazy" decoding="async">`;
@@ -44,7 +44,7 @@ export function head(c: Ctx): string {
       ? `if(!s&&!r&&/^ru\\b/i.test(navigator.language))location.replace(${JSON.stringify(ru || './')}+location.hash);`
       : '';
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1')}catch(e){}${go}})()</script>
+<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1');if(/"no"/.test(localStorage.getItem('d1-placed')||''))d.className+=' placed'}catch(e){}${go}})()</script>
 <title>${esc(t.titles[page])}</title><meta name="description" content="${esc(t.description)}">
 <meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website">
 <meta name="theme-color" content="#f7f7f6"><meta name="color-scheme" content="light">
@@ -67,7 +67,7 @@ export function bar(c: Ctx): string {
       : root + PATHS[page] || './';
   return `${page === 'lost' ? '' : `<a class="skip" href="#main">${t.skip}</a>`}
 <header class="bar"><a class="mark" href="${link(c, 'home')}" aria-label="${t.home}">${two('D–1')}</a>
-${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only')}${two(c.t.preorderShort, 'span', 'tall-only')}</a>`}
+${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.t.preorder, 'span', 'wide-only', 'data-own="go"')}${two(c.t.preorderShort, 'span', 'tall-only', 'data-own="short"')}</a>`}
 <button class="cell sound-key" data-sound type="button" aria-pressed="false" aria-label="${t.audio}"><i class="waves" aria-hidden="true">${WAVE}${WAVE}</i><span>${t.audio}</span></button>
 <a class="cell tongue" data-lang href="${twin}" hreflang="${t.lang === 'en' ? 'ru' : 'en'}" lang="${t.lang === 'en' ? 'ru' : 'en'}" aria-label="${t.otherShort}, ${t.other}">${t.otherShort}</a>
 <button class="cell menu-open" data-menu type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" aria-label="${t.menu}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-width="1.8"><g class="reg-b" stroke="#ff3b1f"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g><g stroke="#131314"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></g></svg><span>${t.menu}</span></button></header>
@@ -76,7 +76,7 @@ ${page === 'order' ? '' : `<a class="btn go" href="${link(c, 'order')}">${two(c.
   )
     .map(
       (p) =>
-        `<a href="${link(c, p)}"${p === page ? ' aria-current="page"' : ''}>${two(t.nav[p])}</a>`,
+        `<a href="${link(c, p)}"${p === page ? ' aria-current="page"' : ''}>${two(t.nav[p], 'span', '', p === 'order' ? 'data-own="nav"' : '')}</a>`,
     )
     .join(
       '',
@@ -95,7 +95,9 @@ export const foot = (c: Ctx): string =>
   `<footer class="foot"><p>${c.t.foot.spec}<br>${c.t.foot.note}</p><nav aria-label="${c.t.menu}, 2">${(
     ['home', 'sound', 'specs', 'order'] as const
   )
-    .map((p) => `<a href="${link(c, p)}">${c.t.nav[p]}</a>`)
+    .map(
+      (p) => `<a href="${link(c, p)}"${p === 'order' ? ' data-own="nav"' : ''}>${c.t.nav[p]}</a>`,
+    )
     .join('')}</nav></footer>`;
 
 /** Every control of the front panel. Over the model they are transparent; without it they are the panel. */

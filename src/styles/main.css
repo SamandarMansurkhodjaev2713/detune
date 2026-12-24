@@ -285,6 +285,10 @@ h2.two {
     scale: 1 0.3;
   }
 }
+/* an owner does not see for a moment what is offered to everybody else */
+.placed:not(.told) :is([data-own], #order) {
+  visibility: hidden;
+}
 /* without scripts there is nothing to hear */
 html:not(.js) .sound-key {
   display: none;
@@ -2028,6 +2032,124 @@ summary {
   }
 }
 
+/* a phone on its side: three hundred pixels between the two rows. One thought, one size of text, nothing twice */
+@media (max-height: 460px) and (min-aspect-ratio: 4/5) {
+  :root {
+    --bar: 48px;
+    --desk: 54px;
+    --pad: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  html {
+    font-size: 16px;
+    line-height: 1.34;
+  }
+  h2 {
+    font-size: 27px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+  .bar .btn {
+    min-height: 44px;
+    margin: 0 10px;
+    font-size: 16px;
+  }
+  .under {
+    gap: 24px;
+  }
+  .lead {
+    font-size: 19px;
+  }
+  .under .more,
+  .small {
+    font-size: 16px;
+  }
+  .play .card {
+    width: 38vw;
+    padding: 12px var(--pad) 14px;
+  }
+  .play .card p,
+  .apart .say p {
+    margin-top: 8px;
+  }
+  .play .card .wide-only,
+  .side p .wide-only,
+  .sequence .row .wide-only,
+  .r-b {
+    display: none;
+  }
+  .side {
+    width: 42vw;
+    padding: 10px var(--pad) calc(var(--desk) + 8px);
+    gap: 8px;
+  }
+  .cut {
+    font-size: 48px;
+  }
+  .bars {
+    min-height: 40px;
+  }
+  .base {
+    height: calc(74px + var(--desk));
+    padding-top: 6px;
+  }
+  .shape {
+    bottom: calc(var(--desk) + 73px);
+    height: calc(100% - var(--bar) - var(--desk) - 73px - 6px);
+  }
+  .band {
+    padding-block: 10px 12px;
+  }
+  .row {
+    gap: 20px;
+  }
+  .sequence .btn {
+    min-width: 110px;
+    min-height: 46px;
+  }
+  .wires {
+    --room: 62px;
+    font-size: 15px;
+  }
+  /* there is room for the words or for the three waves, so the waves take their place */
+  .apart .say {
+    top: calc(var(--bar) + 12px);
+    width: 38vw;
+  }
+  .gl .lit .say {
+    opacity: 0;
+  }
+  .traces {
+    bottom: calc(var(--desk) + 12px);
+    width: 36vw;
+  }
+  .tr svg {
+    height: 52px;
+  }
+  .src {
+    font-size: 15px;
+  }
+  .zero .card {
+    width: min(46vw, 400px);
+    bottom: calc(var(--desk) - 2px);
+    padding: 12px 16px 14px;
+  }
+  .zero .card h2 {
+    font-size: 25px;
+  }
+  /* the foot pushes the last sheet up, there is no height to put one over the other */
+  .zero ~ .foot {
+    margin-top: calc(2px - var(--desk));
+  }
+  .menu nav {
+    gap: 0;
+  }
+  .menu nav a,
+  :lang(ru) .menu nav a {
+    font-size: min(5.6vw, 13vh);
+  }
+}
+
 /* phone and upright tablet: its own staging, see docs/DIRECTION.md */
 @media (max-aspect-ratio: 4/5), (max-width: 760px) {
   :root {
@@ -2326,6 +2448,66 @@ summary {
     right: -2px;
     width: auto;
     bottom: 5vh;
+  }
+}
+/* an upright tablet has the width of a page: words beside each other, sixteen keys in two rows */
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  :root {
+    --bar: 64px;
+    --desk: 84px;
+    --pad: 36px;
+  }
+  .mark {
+    font-size: 23px;
+    padding: 0 var(--pad);
+  }
+  .bar .btn {
+    margin: 0 16px;
+    padding: 0 20px;
+    font-size: 18px;
+  }
+  .cell {
+    padding: 0 18px;
+  }
+  .play .card p {
+    font-size: 21px;
+  }
+  .play .card,
+  .band,
+  .side,
+  .zero .card {
+    padding-block: 24px 26px;
+  }
+  .sequence .row,
+  .back .row {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 32px;
+    align-items: end;
+  }
+  .sequence .grid {
+    margin-top: 20px;
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .base {
+    height: calc(119px + var(--desk));
+    padding-top: 22px;
+  }
+  .shape {
+    bottom: calc(var(--desk) + 118px);
+    height: calc(66% - var(--desk) - 118px);
+  }
+  .envelope .say {
+    top: calc(var(--bar) + 40px);
+    max-width: 640px;
+  }
+  .apart .say {
+    max-width: 600px;
+  }
+  .foot {
+    flex-direction: row;
   }
 }
 /* a short phone: the case comes down to the traces, so they get a sheet of their own */

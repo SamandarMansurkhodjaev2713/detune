@@ -3,6 +3,7 @@ import { touch } from '../audio/touch';
 import { calm } from '../motion/loop';
 import { keep, recall } from '../state/store';
 import { $, print, t } from './dom';
+import { claim, place, type Placed, placed } from './mine';
 
 const UNIT = 1290;
 const DEPOSIT = 200;
@@ -25,10 +26,11 @@ const clean = (o: Partial<Order>): Order => ({
   qty: pick(['1', '2'], o.qty, '1'),
   to: pick(['eu', 'uk', 'us', 'ot'] as const, o.to, 'eu'),
 });
-export const chosenSide = (): Side => clean(recall<Partial<Order>>('order') ?? {}).side;
+export const chosenSide = (): Side =>
+  placed()?.side ?? clean(recall<Partial<Order>>('order') ?? {}).side;
 
 /** A demo order: it checks, waits, can be refused and can succeed, and sends nothing. */
-export function order(dress: (side: Side) => void): void {
+export function order(dress: (side: Side) => void, owned: () => void): void {
   const form = $<HTMLFormElement>('#order');
   const done = $('.done');
   if (!form || !done) return;
@@ -36,6 +38,7 @@ export function order(dress: (side: Side) => void): void {
   const button = $<HTMLButtonElement>('.big', form);
   const refuse = $<HTMLInputElement>('.x-dec', form);
   const sold = $<HTMLInputElement>('.x-sold', form);
+  let mine = placed();
   const say = (s: string, text: string): void => {
     const e = $(s, form);
     if (e) e.textContent = text;
@@ -58,7 +61,11 @@ export function order(dress: (side: Side) => void): void {
     say('[data-s=now]', t.money(DEPOSIT * n));
     say('[data-s=note]', t.order.notes[o.to]);
     $('.b1', form)?.toggleAttribute('hidden', !one);
-    print(button, one ? t.order.pay(t.money(DEPOSIT * n)) : t.order.notify);
+    // what has been paid already is not asked for again
+    const paid = mine?.batch === '1' ? Number(mine.qty) : 0;
+    const same = mine?.batch === o.batch && n <= (paid || n);
+    const rest = t.order.pay(t.money(DEPOSIT * Math.max(1, n - paid)));
+    print(button, same ? t.order.save : one ? rest : t.order.notify);
     dress(o.side);
     keep('order', o);
   };
@@ -67,6 +74,11 @@ export function order(dress: (side: Side) => void): void {
     say('#mail-e', text);
     if (text) mail?.setAttribute('aria-invalid', 'true');
     else mail?.removeAttribute('aria-invalid');
+  };
+  const fault = (): string => {
+    const v = mail?.value.trim() ?? '';
+    if (!v) return t.order.empty;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : t.order.bad;
   };
   form.addEventListener('input', (e) => {
     if (e.target === mail) error('');
@@ -83,8 +95,9 @@ export function order(dress: (side: Side) => void): void {
     e.preventDefault();
     say('.pay-e', '');
     if (button?.getAttribute('aria-busy') === 'true') return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail?.value.trim() ?? '')) {
-      error(t.order.bad);
+    const wrong = fault();
+    if (wrong) {
+      error(wrong);
       mail?.focus();
       return;
     }
@@ -107,19 +120,26 @@ export function order(dress: (side: Side) => void): void {
       calm.matches ? 300 : 1100,
     );
   });
-  let placed: Order | null = null;
+  const show = (): void => {
+    form.hidden = mine !== null;
+    done.hidden = mine === null;
+  };
   const finish = (o: Order): void => {
-    receipt(o);
+    // a change keeps the number; two take two in a row
+    const no = mine?.no ?? 37 + Math.floor(Math.random() * 452);
+    mine = { ...o, qty: o.qty === '2' ? '2' : '1', no };
+    place(mine);
+    claim();
+    owned();
+    receipt(mine);
     touch('done');
-    placed = o;
-    form.hidden = true;
-    done.hidden = false;
+    show();
     done.focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: 'instant' });
   };
-  const receipt = (o: Order): void => {
+  const receipt = (o: Placed): void => {
     const n = Number(o.qty);
-    const to = mail?.value.trim() ?? '';
+    const to = mail?.value.trim() || t.order.yourMail;
     const one = o.batch === '1';
     const h = $('h2', done);
     const p = $('p', done);
@@ -131,24 +151,36 @@ export function order(dress: (side: Side) => void): void {
       );
     if (p)
       p.textContent = one
-        ? t.order.text1(t.money(DEPOSIT * n), t.money((UNIT + SHIP[o.to] - DEPOSIT) * n), to)
+        ? t.order.text1(
+            t.money(DEPOSIT * n),
+            t.money((UNIT + SHIP[o.to] - DEPOSIT) * n),
+            to,
+            n === 2 ? `${o.no}, ${o.no + 1}` : `${o.no}`,
+          )
         : t.order.text2(to);
   };
   document.addEventListener('tongue', () => {
     bill();
-    if (mail?.hasAttribute('aria-invalid')) error(t.order.bad);
-    if (placed && !done.hidden) receipt(placed);
+    if (mail?.hasAttribute('aria-invalid')) say('#mail-e', fault());
+    if (mine) receipt(mine);
   });
   const reopen = (): void => {
     done.hidden = true;
     form.hidden = false;
+    bill();
     $<HTMLSelectElement>('#qty', form)?.focus();
   };
   $('.d-edit')?.addEventListener('click', reopen);
   $('.d-new')?.addEventListener('click', () => {
     if (mail) mail.value = '';
+    mine = null;
+    place(null);
+    claim();
+    owned();
     put(FRESH);
     reopen();
   });
-  put(clean(recall<Partial<Order>>('order') ?? {}));
+  put(mine ?? clean(recall<Partial<Order>>('order') ?? {}));
+  if (mine) receipt(mine);
+  show();
 }

@@ -1,14 +1,15 @@
 import { Director } from './motion/director';
-import { loop } from './motion/loop';
+import { calm, loop, tall } from './motion/loop';
 import { d1 } from './state/instrument';
 import { controls } from './ui/controls';
 import { desk } from './ui/desk';
 import { $ } from './ui/dom';
 import { Drawings } from './ui/drawings';
 import { echo } from './ui/echo';
-import { intro } from './ui/intro';
+import { intro, settle } from './ui/intro';
 import { lost } from './ui/lost';
 import { menu } from './ui/menu';
+import { badge, claim } from './ui/mine';
 import { chosenSide, order } from './ui/order';
 import { patches } from './ui/patches';
 import { sound } from './ui/sound';
@@ -18,7 +19,6 @@ import { zero } from './ui/zero';
 import type { Stage } from './gl/stage';
 import { player } from './audio/player';
 import { touches } from './audio/touch';
-import { tall } from './motion/loop';
 
 const root = document.documentElement;
 const director = new Director(new Drawings());
@@ -33,9 +33,34 @@ echo();
 zero(director);
 patches();
 lost();
-order((side) => {
-  stage?.device.dress(side);
+claim();
+root.classList.add('told');
+/** The number of the visitor's own copy is printed on the case, and the sheet jumps as it is stamped. */
+const owned = (stamp: boolean): void => {
+  stage?.device.mark(badge());
   director.touch();
+  if (stamp && badge() && !calm.matches) settle(director);
+};
+order(
+  (side) => {
+    stage?.device.dress(side);
+    director.touch();
+  },
+  () => {
+    owned(true);
+  },
+);
+// ordered or taken back on another page or in another tab
+const again = (): void => {
+  claim();
+  stage?.device.dress(chosenSide());
+  owned(false);
+};
+addEventListener('pageshow', (e) => {
+  if (e.persisted) again();
+});
+addEventListener('storage', (e) => {
+  if (e.key === 'd1-placed') again();
 });
 tongue(director);
 sound(director);
@@ -55,6 +80,7 @@ async function model(): Promise<void> {
   const { Stage } = await import('./gl/stage');
   const s = new Stage(canvas, tall.matches);
   await s.load(base, chosenSide());
+  s.device.mark(badge());
   stage = s;
   director.stage = s;
   director.measure();

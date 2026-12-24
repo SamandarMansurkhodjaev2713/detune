@@ -189,7 +189,8 @@ export const en = {
     total: 'Total',
     now: 'Deposit today',
     email: 'Email',
-    bad: 'We need an email to tell you when it ships, for example name@example.com.',
+    empty: 'The email is empty. We need it to tell you when yours ships.',
+    bad: 'That doesn’t look like an email. It should be like name@example.com.',
     pay: (sum: string) => `Pay the ${sum} deposit`,
     notify: 'Tell me when batch two opens',
     wait: 'Sending',
@@ -200,12 +201,14 @@ export const en = {
     sellout: 'Batch one sells out',
     done1: (n: number, side: string) =>
       `${n === 1 ? 'One D-1' : 'Two D-1s'}, ${side.toLowerCase()} sides`,
-    text1: (dep: string, rest: string, mail: string) =>
-      `Demo order D1-0464. The ${dep} deposit holds your place. The other ${rest} is due in March, before it ships, and we’d write to ${mail}.`,
+    text1: (dep: string, rest: string, mail: string, no: string) =>
+      `Demo order, ${no} of 500. The ${dep} deposit holds your place. The other ${rest} is due in March, before it ships, and we’d write to ${mail}.`,
     done2: 'You’re on the list for batch two',
     text2: (mail: string) => `We’d write to ${mail} before May. No deposit until then.`,
+    yourMail: 'the address you gave',
+    save: 'Save the change',
     edit: 'Change it',
-    fresh: 'Start over',
+    fresh: 'Cancel the order',
     still: 'D-1 with walnut sides.',
   },
   lost: {
@@ -213,6 +216,32 @@ export const en = {
     body: 'This page doesn’t exist. You asked for 404 and a tuning fork gives 440, so the two of them beat 36 times a second.',
     hear: 'Hear it',
     back: 'Back to A',
+  },
+  /** What the same places say to somebody who has ordered. */
+  mine: (o: { batch: string; side: 'walnut' | 'ash' | 'black'; qty: string; no: number }) => {
+    const side = { walnut: 'Walnut', ash: 'Ash', black: 'Black' }[o.side];
+    const both = o.qty === '2';
+    if (o.batch === '2')
+      return {
+        go: 'You’re on the list',
+        short: 'On the list',
+        nav: 'Your order',
+        title: 'Your order',
+        batch: 'You’re on the list for batch two. We’d write before May.',
+      } as Partial<Record<'go' | 'short' | 'nav' | 'title' | 'lead' | 'more' | 'batch', string>>;
+    return {
+      go: both ? 'Your two D-1s' : `Your D-1, no. ${o.no}`,
+      short: both ? 'Your D-1s' : 'Your D-1',
+      nav: 'Your order',
+      title: 'Your order',
+      lead: both
+        ? `Nos. ${o.no} and ${o.no + 1} are yours. Each has one voice slightly wrong.`
+        : `No. ${o.no} of 500 is yours. One of its voices is slightly wrong.`,
+      more: `${side} sides, batch one, ships in March. Until then you have this one: switch the sound on and tune it.`,
+      batch: both
+        ? `Nos. ${o.no} and ${o.no + 1} are kept for you and ship in March.`
+        : `No. ${o.no} is kept for you and ships in March.`,
+    };
   },
   units: { hz: 'Hz', khz: 'kHz', ms: 'ms', s: 's' },
   num: (v: number, digits = 0) =>

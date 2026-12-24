@@ -96,8 +96,8 @@ function lay(director: Director): void {
   });
 }
 
-/** Coming back in the same visit: the plates only nudge into place. */
-function settle(director: Director): void {
+/** Coming back in the same visit, and when something is stamped: the plates only nudge into place. */
+export function settle(director: Director): void {
   let left = 1;
   loop.add((dt) => {
     if (!left) return false;
