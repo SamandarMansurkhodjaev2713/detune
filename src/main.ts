@@ -21,6 +21,13 @@ import type { Stage } from './gl/stage';
 import { player } from './audio/player';
 import { touches } from './audio/touch';
 
+declare global {
+  interface Window {
+    /** The sheet of this page has come over the last one. Set by the script in the head. */
+    landed?: Promise<void>;
+  }
+}
+
 const root = document.documentElement;
 const director = new Director(new Drawings());
 let stage: Stage | null = null;
@@ -95,12 +102,14 @@ async function model(): Promise<void> {
     root.classList.replace('gl', 'nogl');
   });
 }
-const start = (): void => {
-  model().catch(() => {
+const start = async (): Promise<void> => {
+  // the scene takes the main thread, and the sheet is still being printed over the last page
+  await window.landed?.catch(() => undefined);
+  await model().catch(() => {
     root.classList.add('nogl');
     director.measure();
     opening.ready();
   });
 };
-if (document.readyState === 'complete') setTimeout(start, 60);
-else addEventListener('load', () => setTimeout(start, 60));
+if (document.readyState === 'complete') setTimeout(() => void start(), 60);
+else addEventListener('load', () => setTimeout(() => void start(), 60));

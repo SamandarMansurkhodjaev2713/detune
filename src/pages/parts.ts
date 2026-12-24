@@ -44,7 +44,7 @@ export function head(c: Ctx): string {
       ? `if(!s&&!r&&/^ru\\b/i.test(navigator.language))location.replace(${JSON.stringify(ru || './')}+location.hash);`
       : '';
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1');if(/"no"/.test(localStorage.getItem('d1-placed')||''))d.className+=' placed'}catch(e){}${go}})()</script>
+<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1');if(/"no"/.test(localStorage.getItem('d1-placed')||''))d.className+=' placed'}catch(e){}${go}addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});window.landed=v.finished}})})()</script>
 <title>${esc(t.titles[page])}</title><meta name="description" content="${esc(t.description)}">
 <meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website">
 <meta name="theme-color" content="#f7f7f6"><meta name="color-scheme" content="light">
