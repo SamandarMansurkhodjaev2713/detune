@@ -34,6 +34,15 @@ const noStorage = (context: BrowserContext): Promise<unknown> =>
         },
       });
   });
+/**
+ * Cameras, sheets and words work as always, only the picture is not drawn. For tests that never look at it:
+ * the machine that runs them has no graphics card, and there a picture takes a second.
+ */
+const light = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    gl.drawElements = gl.drawArrays = gl.drawElementsInstanced = gl.drawArraysInstanced = () => {};
+  });
 const wide = (page: Page): boolean => (page.viewportSize()?.width ?? 0) > 800;
 
 test('the red knob retunes the page and sounds while it is held', async ({ page }) => {
@@ -162,6 +171,7 @@ test('keys, sequencer and piano keys play', async ({ page }) => {
 });
 
 test('a patch turns the knobs', async ({ page }) => {
+  await light(page);
   await page.goto('sound/');
   await ready(page);
   const patch = page.locator('[data-patch=engine]');
@@ -173,6 +183,7 @@ test('a patch turns the knobs', async ({ page }) => {
 });
 
 test('the order: a mistake, a refusal, a success', async ({ page }) => {
+  await light(page);
   await page.goto('./');
   await page.locator('.bar .btn').click();
   await expect(page).toHaveURL(/order\/$/);
@@ -199,6 +210,7 @@ test('the order: a mistake, a refusal, a success', async ({ page }) => {
 test('after the order the site is the owner’s: reloaded, in Russian and until it is taken back', async ({
   page,
 }) => {
+  await light(page);
   await page.goto('order/');
   await ready(page);
   await page.locator('[name=side][value=black]').check();
@@ -240,6 +252,7 @@ test('after the order the site is the owner’s: reloaded, in Russian and until 
 });
 
 test('menu holds the focus and gives it back', async ({ page }) => {
+  await light(page);
   await page.goto('specs/');
   await ready(page);
   const open = page.locator('.menu-open');
@@ -251,6 +264,7 @@ test('menu holds the focus and gives it back', async ({ page }) => {
 });
 
 test('the menu keeps the place, and the page one is on goes to its beginning', async ({ page }) => {
+  await light(page);
   await page.goto('./');
   await ready(page);
   await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
@@ -268,6 +282,7 @@ test('the menu keeps the place, and the page one is on goes to its beginning', a
 });
 
 test('the language pressed twice comes back to where it was, whole', async ({ page }) => {
+  await light(page);
   await page.goto('./');
   await ready(page);
   const key = page.locator('.bar [data-lang]');
@@ -282,6 +297,7 @@ test('the language pressed twice comes back to where it was, whole', async ({ pa
 });
 
 test('languages', async ({ browser, page }) => {
+  await light(page);
   await page.goto('specs/');
   await page.locator('.bar [hreflang=ru]').click();
   await expect(page).toHaveURL(/ru\/specs\/$/);
@@ -315,8 +331,8 @@ for (const [w, h, path] of [
     page,
   }, info) => {
     test.skip(info.project.name !== 'chromium');
-    test.setTimeout(150_000);
     await page.setViewportSize({ width: w, height: h });
+    await light(page);
     await page.addInitScript(() => {
       sessionStorage.setItem('d1-intro', '1');
     });

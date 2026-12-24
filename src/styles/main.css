@@ -2359,6 +2359,8 @@ summary {
   }
   .word {
     top: calc(var(--bar) + 1.8svh);
+    /* both prints of the last letter stay inside the window */
+    padding: 0 max(12px, 2vw);
     font-size: min(25vw, 15svh);
   }
   .under {

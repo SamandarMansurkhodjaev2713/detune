@@ -7,14 +7,16 @@
 - **Draw what has changed.** While only the printing plates or the rings of zero move, the finished picture under them is kept and the model is not drawn again. Shadows are drawn again only when a knob, a key or the case has moved.
 - **The print is one texture.** Labels, lines and scales of the panel are a two-channel texture of 4096 × 2115, half of that on a phone. Contact shadows are baked into four small maps.
 - **Density follows the machine.** The scene is measured while it runs. If frames come late it is drawn with fewer pixels and gets them back at rest; the model, the light and the print stay as they are.
+- **A machine that draws without a graphics card** is noticed within a few frames. It gets half the density and keeps real time, so things take as long as they should and only the frames between are missing.
+- **The sheet first, the scene second.** From page to page the model waits until the new sheet has come over the old one.
 - **No smooth-scroll library.** The page scrolls by itself. Only the camera arrives a little later.
 
 ## Sizes
 
 | What                        | Size                                              |
 | --------------------------- | ------------------------------------------------- |
-| Script before the scene     | 28 KB gzip                                        |
-| Scene with Three.js         | 173 KB gzip                                       |
+| Script before the scene     | 35 KB gzip                                        |
+| Scene with Three.js         | 154 KB gzip                                       |
 | Model                       | 669 KB, 93 628 triangles                          |
 | Textures in memory, counted | about 59 MB on a computer, about 31 MB on a phone |
 

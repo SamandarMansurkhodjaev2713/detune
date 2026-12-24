@@ -91,6 +91,8 @@ async function swap(doc: Document, url: string, director: Director): Promise<voi
   const names: (() => void)[] = [];
   compare(document.body, doc.body, url, words, names);
   const lit = calm.matches ? [] : words.filter((w) => seen(w.node.parentElement));
+  // the elements, not the nodes: a reading that changes meanwhile gets a new node
+  const turned: HTMLElement[] = [];
   const root = document.documentElement;
   for (const { node, text } of lit) {
     const el = node.parentElement;
@@ -100,6 +102,7 @@ async function swap(doc: Document, url: string, director: Director): Promise<voi
     else if (el.childNodes.length === 1) {
       el.dataset.n = text;
       el.classList.add('turning');
+      turned.push(el);
     }
   }
   touch('plug');
@@ -120,9 +123,9 @@ async function swap(doc: Document, url: string, director: Director): Promise<voi
   if (say) say.textContent = t.now;
   if (lit.length) await wait(WHOLE - HALF);
   root.classList.remove('retune', 'retuned');
-  for (const { node } of lit) {
-    node.parentElement?.classList.remove('turning');
-    node.parentElement?.removeAttribute('data-n');
+  for (const el of turned) {
+    el.classList.remove('turning');
+    el.removeAttribute('data-n');
   }
   director.measure();
 }
