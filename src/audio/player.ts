@@ -1,6 +1,8 @@
 import { d1 } from '../state/instrument';
 import { midiHz, START } from '../state/params';
 import { Engine } from './engine';
+import { HUSH } from '../motion/moment';
+import { unison } from './unison';
 import { type Patch, RIFF, RIFF_STEP } from './patches';
 
 interface Job {
@@ -20,6 +22,7 @@ class Player {
   private ahead: { t: number; key: number }[] = [];
   private keys: number[] = [];
   private held = false;
+  private cut: (() => void) | null = null;
 
   /** Must be called from a click, a key or a finished tap. */
   wake(): Engine | null {
@@ -111,6 +114,23 @@ class Player {
     d1.load({ ...START, detune: 0, cutoff: 0.5, amount: 0, sustain: 0.8 });
     e.on({ hz: b, interval: 12 * Math.log2(a / b) }, this.ctx.currentTime + 0.004);
     this.mark();
+  }
+
+  /** Zero: silence, then the two voices as one. Only for those who are already listening. */
+  tuned(): void {
+    const e = this.engine;
+    if (!e || !this.ctx || !this.awake) return;
+    const t = this.ctx.currentTime;
+    e.hush(true, 0.02);
+    e.hush(false, 0.5, t + HUSH + 0.6);
+    this.cut = unison(this.ctx, d1.hz / 2, t);
+  }
+
+  /** The visitor did not want to wait. */
+  untuned(): void {
+    this.cut?.();
+    if (this.cut) this.engine?.hush(false, 0.12);
+    this.cut = null;
   }
 
   stop(): void {

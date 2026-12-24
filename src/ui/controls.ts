@@ -108,6 +108,8 @@ function knob(el: HTMLElement, id: Knob): void {
     if (e.pointerType !== 'mouse') raw += dx / Math.max(150, innerWidth * (big ? 0.8 : 0.5));
     else if (big) raw += wrap(a - last.a) / span;
     else raw += (dx - dy) / 190;
+    // the hand may go on while the knob sits in its zero; it takes over again from there
+    if (big && d1.seated) raw = d1.panel[id];
     raw = Math.min(1, Math.max(0, raw));
     last = { x: e.clientX, y: e.clientY, a };
     const was = d1.panel[id];

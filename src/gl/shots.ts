@@ -17,6 +17,8 @@ export interface Shot {
   ink: number;
   /** 0 upright lines, 1 rings, 2 level lines. */
   mode: number;
+  /** Turn of the camera about its own axis, degrees: the picture goes round clockwise. */
+  twist: number;
 }
 const FAR = 3;
 const base: Shot = {
@@ -31,6 +33,7 @@ const base: Shot = {
   rect: [-FAR, -FAR, FAR, -0.18],
   ink: 0.5,
   mode: 0,
+  twist: 0,
 };
 const s = (o: Partial<Shot>): Shot => ({ ...base, ...o });
 
@@ -46,7 +49,8 @@ export type ShotName =
   | 'order'
   | 'patches'
   | 'specs'
-  | 'lost';
+  | 'lost'
+  | 'tuned';
 
 export const WIDE: Record<ShotName, Shot> = {
   hero: s({ at: [0, 0, -0.0784], el: 90, w: 0.4, h: 0.284, rect: [-FAR, -FAR, FAR, -0.1402] }),
@@ -143,17 +147,25 @@ export const WIDE: Record<ShotName, Shot> = {
   }),
   specs: s({ at: [0, 0, 0], az: -90, el: 90, w: 0.42, h: 0.5, sx: 0.27, ink: 0 }),
   lost: s({ at: [0, 0, -1.2], el: 90, w: 0.4, h: 0.25, rect: [-FAR, -FAR, FAR, -0.3] }),
+  /** Zero: straight above the big knob, with room for the name over it. */
+  tuned: s({ at: [-0.02, 0, -0.0435], el: 90, w: 0.2, h: 0.15, rect: [-FAR, -FAR, FAR, -0.1402] }),
 };
 /** On a phone the instrument stands on its side, so it is as tall as the screen. */
 export const TALL: Record<ShotName, Shot> = {
-  hero: s({ at: [-0.02, 0, -0.05], el: 90, w: 0.086, h: 0.186, rect: [-FAR, -FAR, FAR, -0.117] }),
+  hero: s({
+    at: [-0.02, 0, -0.0458],
+    el: 90,
+    w: 0.103,
+    h: 0.223,
+    rect: [-FAR, -FAR, FAR, -0.1235],
+  }),
   play: s({
     at: [0, 0.01, 0],
     az: -90,
     el: 66,
     w: 0.24,
     h: 0.585,
-    sy: 0.082,
+    sy: -0.098,
     rect: [-FAR, -0.3, FAR, -0.106],
     ink: 0.5,
     mode: 2,
@@ -162,35 +174,50 @@ export const TALL: Record<ShotName, Shot> = {
     at: [0.091, 0.028, -0.03],
     az: 8,
     el: 54,
-    w: 0.142,
+    w: 0.136,
     h: 0.2,
-    sy: 0.24,
+    sy: -0.17,
     rect: [-FAR, -FAR, FAR, -0.1],
     mode: 1,
   }),
   envelope: s({ at: [0, 0.03, 0.03], el: 60, w: 0.4, h: 0.3, sy: -0.2, ink: 0 }),
+  // close to the keys; the camera walks along the row, see director.ts
   sequence: s({
-    at: [0, 0.02, 0.0],
-    el: 58,
-    w: 0.41,
-    h: 0.3,
-    sy: -0.235,
+    at: [0, 0.03, 0.052],
+    az: -26,
+    el: 38,
+    w: 0.135,
+    h: 0.2,
+    sy: -0.24,
     ink: 0,
     rect: [-FAR, -FAR, FAR, -0.12],
     mode: 2,
   }),
-  apart: s({ at: [0, 0.085, 0], az: -32, el: 24, w: 0.5, h: 0.62, sy: 0.12, apart: 1, ink: 0 }),
-  back: s({
-    at: [0, 0.012, -0.06],
-    az: 160,
-    el: 26,
-    w: 0.4,
+  // seen from its end the instrument is narrow and near, and its layers are a tower
+  apart: s({
+    at: [0, 0.14, 0],
+    az: -70,
+    el: 27,
+    w: 0.35,
     h: 0.3,
     sy: -0.13,
-    rect: [-FAR, 0.24, FAR, FAR],
-    mode: 0,
+    apart: 1,
+    ink: 0,
   }),
-  zero: s({ at: [-0.02, 0, -0.086], el: 90, w: 0.12, h: 0.26, rect: [-FAR, -FAR, FAR, -0.093] }),
+  // the back wall stands upright, so every socket has a line of its own for its name
+  back: s({
+    at: [0, 0.012, -0.088],
+    az: 176,
+    el: 22,
+    w: 0.24,
+    h: 0.5,
+    sx: 0.08,
+    sy: -0.1,
+    ink: 0,
+    rect: [-FAR, 0.24, FAR, FAR],
+    twist: 90,
+  }),
+  zero: s({ at: [-0.02, 0, 0.0156], el: 90, w: 0.1, h: 0.2, rect: [-FAR, -FAR, FAR, -0.093] }),
   order: s({
     at: [0, 0.01, 0],
     az: -26,
@@ -204,6 +231,13 @@ export const TALL: Record<ShotName, Shot> = {
   patches: s({ at: [0, 0.01, 0], el: 62, w: 0.42, h: 0.3, sy: -0.27, ink: 0 }),
   specs: s({ at: [0, 0, 0], el: 90, w: 0.41, h: 0.3, sy: -0.27, ink: 0 }),
   lost: s({ at: [0, 0, -1.2], el: 90, w: 0.12, h: 0.26, rect: [-FAR, -FAR, FAR, -0.3] }),
+  tuned: s({
+    at: [-0.02, 0, -0.0458],
+    el: 90,
+    w: 0.103,
+    h: 0.223,
+    rect: [-FAR, -FAR, FAR, -0.1235],
+  }),
 };
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -213,7 +247,7 @@ export function mix(a: Shot, b: Shot, k: number): Shot {
   if (k >= 1) return { ...b, at: [...b.at] };
   const list = <T extends number[]>(x: T, y: T): T => x.map((v, i) => lerp(v, y[i] ?? v, k)) as T;
   const o = { ...a, at: list(a.at, b.at), rect: list(a.rect, b.rect), mode: a.mode };
-  for (const f of ['az', 'el', 'w', 'h', 'sx', 'sy', 'apart', 'ink'] as const)
+  for (const f of ['az', 'el', 'w', 'h', 'sx', 'sy', 'apart', 'ink', 'twist'] as const)
     o[f] = lerp(a[f], b[f], k);
   return o;
 }

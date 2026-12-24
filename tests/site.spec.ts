@@ -61,6 +61,22 @@ test('the red knob retunes the page and sounds while it is held', async ({ page 
   expect(errors).toEqual([]);
 });
 
+test('at zero the page becomes one word, waits and gives everything back', async ({ page }) => {
+  await page.goto('./');
+  await ready(page);
+  const knob = page.locator('.panel [data-ctl=detune]');
+  await knob.focus();
+  await page.keyboard.press('Home');
+  await expect(page.locator('.tuned')).toHaveCount(1);
+  // any key brings the page back at once
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tuned')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('.z-done')).toHaveText(/One|one/);
+  await expect(knob).toHaveAttribute('aria-valuetext', '0 cents');
+  await expect(page.locator('main')).toHaveCSS('opacity', '1');
+});
+
 test('keys, sequencer and piano keys play', async ({ page }) => {
   await page.goto('./');
   await ready(page);

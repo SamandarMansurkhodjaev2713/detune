@@ -11,7 +11,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { FACE } from '../state/layout';
+import type { Field } from '../motion/moment';
+import { FACE, SPOTS } from '../state/layout';
 import { Device } from './device';
 import type { Side } from './materials';
 import { Paper } from './paper';
@@ -37,7 +38,12 @@ export interface Frame {
   mono: number;
   cut: number;
   peak: number;
+  /** Rings over the whole picture, on the way to zero and at it. */
+  field: Field;
+  /** How much further apart the layers go: an upright window has the height for it. */
+  spread: number;
 }
+const BIG = SPOTS.find((s) => s.id === 'detune');
 const FOV = 24;
 const RAD = Math.PI / 180;
 /** Lets the page answer between two heavy steps of loading. */
@@ -58,12 +64,16 @@ export class Stage {
   private h = 0;
   private readonly eye = new Vector3();
   private readonly up = new Vector3();
+  private readonly right = new Vector3();
   private readonly aim = new Vector3();
   private apart = -1;
   private readonly sharp: number;
   /** The part of the canvas, by side, that the scene is drawn in before it is spread over all of it. */
   private part = 1;
   private fit = 1;
+  /** What the last drawn scene looked like, and whether its copy is there to be used again. */
+  private shown = '';
+  private kept = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -159,6 +169,7 @@ export class Stage {
     this.h = h;
     this.gl.setPixelRatio(this.sharp);
     this.gl.setSize(w, h, false);
+    this.shown = '';
   }
 
   /** Asks for a coarser picture while something moves. */
@@ -184,7 +195,10 @@ export class Stage {
     this.aim.set(...s.at);
     this.eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     this.up.set(-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el));
-    this.camera.up.copy(this.up);
+    // turned about its own axis, so a long thing can stand upright in an upright window
+    const twist = s.twist * RAD;
+    this.right.copy(this.up).cross(this.eye).multiplyScalar(-Math.sin(twist));
+    this.camera.up.copy(this.up).multiplyScalar(Math.cos(twist)).add(this.right);
     this.camera.position.copy(this.eye).multiplyScalar(far).add(this.aim);
     this.camera.lookAt(this.aim);
     this.camera.aspect = this.w / this.h;
@@ -214,7 +228,7 @@ export class Stage {
     if (!this.paper) return;
     if (this.apart !== f.apart) {
       this.apart = f.apart;
-      this.device.pose(f.apart);
+      this.device.pose(f.apart, f.spread);
       // the sides carry their contact shadows away with them
       this.paper.u.uShade.value = 1 - 0.8 * Math.min(1, f.apart * 3);
       moved = true;
@@ -228,15 +242,44 @@ export class Stage {
     u.uBeat.value = f.beat;
     u.uCut.value = f.cut;
     u.uPeak.value = f.peak;
-    this.gl.setViewport(0, 0, this.w * this.part, this.h * this.part);
-    this.gl.render(this.scene, this.camera);
-    this.gl.setViewport(0, 0, this.w, this.h);
     this.plates.part = this.part;
     this.plates.black.set(...f.black);
     this.plates.red.set(...f.red);
     this.plates.roll = f.roll;
     this.plates.mono = f.mono;
-    this.plates.draw(this.gl);
+    this.plates.field = f.field;
+    this.plates.apart = f.detune * 1.5;
+    this.plates.beat = f.beat;
+    if (f.field.cover && BIG) {
+      const q = this.spot(BIG.x, BIG.z, BIG.r, 0.018);
+      this.plates.knob.set(q.x, this.h - q.y, q.r);
+    }
+    // while only the plates or the rings move the scene under them is not drawn again
+    const { elements: e } = this.camera.matrixWorldInverse;
+    const { x, y } = u.uRect.value;
+    const look = [
+      ...e,
+      ...this.camera.projectionMatrix.elements,
+      ...f.modes,
+      x,
+      y,
+      u.uRect.value.w,
+    ];
+    const view = [...look, u.uInk.value, f.detune, f.beat, f.cut, f.peak, this.part].join();
+    const same = !moved && view === this.shown && this.plates.needed && this.kept;
+    this.shown = view;
+    this.kept = this.plates.needed;
+    if (!same) {
+      this.gl.setViewport(0, 0, this.w * this.part, this.h * this.part);
+      this.gl.render(this.scene, this.camera);
+      this.gl.setViewport(0, 0, this.w, this.h);
+    }
+    this.plates.draw(this.gl, same);
+  }
+
+  /** Where the big knob begins, pixels from the top of the window; known while there are rings. */
+  get knobTop(): number {
+    return this.h - this.plates.knob.y - this.plates.knob.z;
   }
 
   get cost(): { calls: number; triangles: number; textures: number } {

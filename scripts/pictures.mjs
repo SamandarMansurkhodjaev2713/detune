@@ -1,4 +1,4 @@
-/* global document, innerHeight, scrollTo, Image */
+/* global document, innerHeight, scrollTo, Image, Event, setTimeout */
 // Pictures the site makes of itself: stills for browsers without WebGL, the cover and the frame sheets.
 //   npm run build && npx vite preview --port 5202     in one terminal
 //   node scripts/pictures.mjs                         in another
@@ -34,6 +34,28 @@ const at = async (page, y) => {
   }, y);
   await page.waitForTimeout(1100);
   return page.screenshot({ type: 'png' });
+};
+/** The moment at zero: `after` seconds from the last step of the knob. */
+const tuned = async (page, after) => {
+  await at(page, 0);
+  await page.evaluate(async () => {
+    const knob = document.querySelector('#detune');
+    for (let v = 6; v >= 0; v--) {
+      knob.value = v;
+      knob.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 110));
+    }
+  });
+  await page.waitForTimeout(after * 1000);
+  const shot = await page.screenshot({ type: 'png' });
+  await page.waitForTimeout(5000);
+  await page.evaluate(() => {
+    const knob = document.querySelector('#detune');
+    knob.value = 7;
+    knob.dispatchEvent(new Event('input'));
+  });
+  await page.waitForTimeout(600);
+  return shot;
 };
 /** One picture, or several side by side. */
 const save = async (file, shots, columns, width, type) => {
@@ -75,13 +97,14 @@ mkdirSync('docs/media', { recursive: true });
 
 const home = await open('', 1440, 900);
 const frames = [];
-for (const y of [0, 0.85, 1.6, 3.6, 5.6, 8, 11.3, 13.4, 15.2]) frames.push(await at(home, y));
+for (const y of [0, 1.4, 3.6, 4.8, 6.8, 9, 11.2, 13.4]) frames.push(await at(home, y));
+frames.push(await tuned(home, 2.9));
 await save('docs/media/cover.jpg', [frames[0]], 1, 1440, 'jpeg');
 const bare = '.bar,.desk,main,main *,.echo{visibility:hidden!important}';
 await home.addStyleTag({ content: bare });
-await save('public/stills/play.webp', [await at(home, 1.6)], 1, 1440, 'webp');
-await save('public/stills/apart.webp', [await at(home, 11.3)], 1, 1440, 'webp');
-await save('public/stills/back.webp', [await at(home, 13.4)], 1, 1440, 'webp');
+await save('public/stills/play.webp', [await at(home, 1.4)], 1, 1440, 'webp');
+await save('public/stills/apart.webp', [await at(home, 9)], 1, 1440, 'webp');
+await save('public/stills/back.webp', [await at(home, 11.2)], 1, 1440, 'webp');
 
 for (const path of ['sound/', 'order/', 'nowhere']) {
   const page = await open(path, 1440, 900);
@@ -94,6 +117,7 @@ await save('docs/media/desktop.jpg', frames, 3, 640, 'jpeg');
 
 const phone = await open('', 390, 844);
 const small = [];
-for (const y of [0, 1.6, 3.6, 5.6, 7.6, 11.2, 13.4, 15.2]) small.push(await at(phone, y));
+for (const y of [0, 1.6, 3.4, 6.4, 9.4, 11.3, 12.4]) small.push(await at(phone, y));
+small.splice(1, 0, await tuned(phone, 2.9));
 await save('docs/media/phone.jpg', small, 8, 300, 'jpeg');
 await browser.close();

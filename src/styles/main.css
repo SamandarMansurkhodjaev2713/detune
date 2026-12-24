@@ -443,6 +443,8 @@ input[type='range']::-moz-range-thumb {
 /* sections: the canvas shows through, text sits on clean paper */
 main {
   position: relative;
+  /* the red plate of a long heading may lie past the edge */
+  overflow-x: clip;
 }
 .p-home main {
   /* or the margins of neighbours would collapse into one */
@@ -469,14 +471,15 @@ main > section {
   pointer-events: auto;
 }
 .play {
-  height: 260vh;
+  height: 420vh;
+  margin: -100vh 0;
 }
 .filter {
-  height: 300vh;
-  margin-top: -100vh;
+  height: 370vh;
+  margin: -100vh 0;
 }
 .envelope {
-  height: 190vh;
+  height: 160vh;
 }
 .envelope .pin {
   z-index: 3;
@@ -485,15 +488,15 @@ main > section {
    in place while the camera travels; motion/director.ts counts without the overlap */
 .sequence,
 .back {
-  height: 400vh;
+  height: 350vh;
   margin: -100vh 0;
 }
 .apart {
-  height: 560vh;
+  height: 500vh;
   margin: -100vh 0;
 }
 .zero {
-  height: calc(270vh + var(--foot, 182px));
+  height: calc(240vh + var(--foot, 182px));
   margin-top: -100vh;
 }
 .zero ~ .foot {
@@ -950,7 +953,7 @@ html:not(.nogl) .ctl output {
 }
 /* the sheet of the filter comes from the side it stands at, the last card from the other */
 .gl .side,
-.gl .zero .card {
+.gl :is(.play, .zero) .card {
   transform: translateX(-102%);
   visibility: hidden;
   transition:
@@ -1136,6 +1139,33 @@ html:not(.gl) .wires li::before {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+/* the name over the moment of zero, see ui/tuned.ts */
+.tuned {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+.tuned .landing .two::after {
+  transition: transform 0.62s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.aim {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--desk) + 5px);
+  text-align: center;
+  font-weight: 700;
+}
+.aim {
+  transition: opacity 0.2s;
+}
+.aim.gone,
+.tuning .aim {
+  opacity: 0;
 }
 /* for a moment there is only one ink */
 .flat {
@@ -1563,11 +1593,12 @@ legend {
 }
 .b1 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 .pair {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 20px;
 }
 select,
@@ -1722,6 +1753,7 @@ summary {
 
 @media (prefers-reduced-motion: reduce) {
   .side,
+  .play .card,
   .zero .card,
   .band,
   .apart h2 .two,
@@ -1870,9 +1902,9 @@ summary {
     inset: var(--bar) 0 86%;
   }
   .draft {
-    --m: min(100lvh / 0.186, 100vw / 0.086) * 1.069;
+    --m: min(100lvh / 0.223, 100vw / 0.103) * 1.069;
     --x: 0.02;
-    --z: 0.05;
+    --z: 0.0458;
   }
   .draft.far {
     --w: var(--t-w);
@@ -1907,8 +1939,10 @@ summary {
   .play .card {
     width: auto;
     right: -2px;
+    top: auto;
+    bottom: calc(var(--desk) - 2px);
     padding: 14px var(--pad) 16px;
-    border-width: 0 0 2px;
+    border-width: 2px 0 0;
   }
   .play .card p {
     margin-top: 6px;
@@ -1916,16 +1950,16 @@ summary {
     line-height: 1.32;
   }
   .side {
-    inset: var(--bar) 0 auto;
+    inset: auto 0 calc(var(--desk) - 2px);
     width: auto;
-    height: 53%;
-    padding: 16px var(--pad) 10px;
-    gap: 10px;
+    height: auto;
+    padding: 14px var(--pad) 8px;
+    gap: 8px;
     border-right: 0;
-    border-bottom: var(--rule);
+    border-top: var(--rule);
   }
   .cut {
-    font-size: clamp(58px, 18vw, 120px);
+    font-size: clamp(44px, 13vw, 100px);
   }
   .faders {
     gap: 2px 20px;
@@ -1969,49 +2003,57 @@ summary {
   .apart .say {
     width: auto;
     right: var(--pad);
-    top: calc(var(--bar) + 22px);
+    top: auto;
+    bottom: calc(var(--desk) + 18px);
   }
   .apart .say p {
     margin-top: 10px;
-    transition: opacity 0.18s;
   }
-  .lit .say p {
+  .gl .lit .say {
     opacity: 0;
   }
   .traces {
     right: var(--pad);
     width: auto;
-    top: calc(var(--bar) + 22px + 2.15 * clamp(32px, 9.5vw, 64px));
-    bottom: auto;
+    bottom: calc(var(--desk) + 14px);
   }
   .tr svg {
-    height: 5.2svh;
+    height: 4.4svh;
   }
   .back .row {
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .wires {
-    --room: 118px;
+  /* the back wall stands upright here: names in a column, each on the line that runs to its socket */
+  .wires li::before {
+    left: calc(var(--long, 0px) * -1);
+    top: -1px;
+    width: var(--long, 0);
+    height: 2px;
   }
   .wires span {
-    writing-mode: vertical-rl;
-    line-height: 1.1;
+    left: calc(var(--long, 0px) * -1);
+    top: auto;
+    bottom: 3px;
+    transform: none;
+  }
+  .gl .wires li::before {
+    transform: scaleX(0);
+    transform-origin: 100% 0;
   }
   .gl .side,
-  .gl .zero .card {
-    transform: translateY(-104%);
+  .gl :is(.play, .zero) .card {
+    transform: translateY(calc(100% + var(--desk)));
   }
   .gl .on :is(.side, .card) {
     transform: none;
   }
   .zero .card {
-    top: calc(var(--bar) - 2px);
-    bottom: auto;
+    bottom: calc(var(--desk) - 2px);
     left: -2px;
     width: auto;
     padding: 14px var(--pad) 16px;
-    border-width: 0 0 2px;
+    border-width: 2px 0 0;
   }
   .zero .card p {
     margin-top: 8px;
@@ -2031,6 +2073,7 @@ summary {
   }
   .three {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 8px;
   }
@@ -2068,6 +2111,9 @@ summary {
   }
 }
 @media (max-width: 380px) {
+  .whole {
+    white-space: normal;
+  }
   .bar .btn {
     padding: 0 10px;
     font-size: 14px;

@@ -55,7 +55,8 @@ export const en = {
   },
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
-    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Hold it down to hear it, turn it to pull the voices apart.',
+    hint: 'Slide left, to zero',
+    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Hold it to hear two voices argue, turn it to zero to make them agree.',
   },
   play: {
     title: 'It works. Play it',
@@ -103,7 +104,7 @@ export const en = {
   zero: {
     title: 'Now tune it',
     body: 'Bring the red knob down to zero. The two prints land on each other and the page stops moving.',
-    done: 'In tune. And a little dead.',
+    done: 'Zero. Two oscillators, one sound.',
     to0: 'Set to 0',
     to7: 'Back to 7',
     batch: 'Batch one is 500 units and ships in March.',

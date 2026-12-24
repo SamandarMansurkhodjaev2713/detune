@@ -14,6 +14,8 @@ class Instrument {
   /** Octaves away from A 440 of the note last asked for, as a frequency. */
   hz = 220;
   sounding = false;
+  /** The big knob has clicked into zero and does not turn until the moment is over. */
+  seated = false;
   running = false;
   private readonly heard = new Set<Listener>();
   private saving = 0;
@@ -38,6 +40,7 @@ class Instrument {
   }
 
   turn(knob: Knob, to: number, remember = true): void {
+    if (this.seated && knob === 'detune') return;
     const v = snap(knob, clamp(to));
     if (v === this.panel[knob]) return;
     this.panel[knob] = v;

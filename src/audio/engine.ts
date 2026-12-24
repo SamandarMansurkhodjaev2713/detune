@@ -158,6 +158,12 @@ export class Engine {
       this.bend(t, panel.sustain, 0.03);
   }
 
+  /** Everything falls silent, or comes back. */
+  hush(on: boolean, tau: number, at = this.ctx.currentTime): void {
+    this.master.gain.cancelScheduledValues(at);
+    this.master.gain.setTargetAtTime(on ? 0 : 0.85, at, tau);
+  }
+
   /** Loudness correction for one patch. */
   level(gain: number, at = this.ctx.currentTime): void {
     this.trim.gain.setTargetAtTime(gain, at, 0.02);

@@ -6,6 +6,7 @@ import { beats, cents, clamp, fold, octave } from '../state/params';
 import { $, $$ } from '../ui/dom';
 import type { Drawings } from '../ui/drawings';
 import { Waves } from '../ui/waves';
+import { Moment } from './moment';
 import { calm, loop, smooth, tall } from './loop';
 
 interface Part {
@@ -36,6 +37,7 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
  */
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
   // the next sheet pushes this one out, so it has no way of its own to leave
+  play: [0.55, 0.16],
   filter: [0.42, 2],
   zero: [0.5, 2],
   sequence: [0.3, 0.8],
@@ -73,6 +75,13 @@ export class Director {
   private tilt = 0;
   private spin = 0;
   private held = false;
+  /** What happens at zero. */
+  readonly moment = new Moment();
+  /** When the red knob was last turned. */
+  private turnedAt = -1e6;
+  private stood = cents(d1.panel);
+  /** Along the row of keys, metres. */
+  private walk = 0;
   private mono = 0;
   private flatFrom = 0;
   private flatUntil = 0;
@@ -113,6 +122,9 @@ export class Director {
       { passive: true },
     );
     d1.subscribe(() => {
+      const c = cents(d1.panel);
+      if (c !== this.stood) this.turnedAt = performance.now();
+      this.stood = c;
       this.touch();
     });
     const c = $('#stage');
@@ -242,7 +254,12 @@ export class Director {
     if (name === 'envelope') this.draw.level();
     this.draw.keys();
 
+    // rings come up from under the knob only while a hand is bringing it to zero
+    const close = this.stage && !quiet && c && now - this.turnedAt < 900 ? clamp((8 - c) / 7) : 0;
+    const ringing = this.moment.step(dt, close);
+
     const busy =
+      ringing ||
       d1.sounding ||
       this.held ||
       this.eased !== y ||
@@ -332,10 +349,19 @@ export class Director {
     if (at.a.name === 'apart') shot.az += (at.local - 0.5) * 26 * (1 - k);
     // whole, the instrument is low and near; the picture steps back only as the layers rise
     const whole = (1 - apart) * (at.a.name === 'apart' ? 1 - k : at.b.name === 'apart' ? k : 0);
-    shot.at[1] -= 0.062 * whole;
-    shot.w -= 0.12 * whole;
+    shot.at[1] -= (tall.matches ? 0.115 : 0.062) * whole;
+    shot.w -= (tall.matches ? 0.05 : 0.12) * whole;
     shot.h -= 0.08 * whole;
     if (at.a.name === 'back' && !quiet) shot.az += (at.local - 0.5) * 18 * (1 - k);
+    // no two stops of the scroll show the same picture
+    if (at.a.name === 'play' && !quiet) shot.az += at.local * 13 * (1 - k);
+    if (at.a.name === 'sequence' && !tall.matches && !quiet)
+      shot.az += (0.5 - at.local) * 16 * (1 - k);
+    if (tall.matches) this.along(shot, at, k, dt);
+    const v = this.moment.view;
+    if (v) Object.assign(shot, mix(shot, set.tuned, v));
+    // the rings are the only print on the sheet then
+    shot.ink *= 1 - v;
 
     // between two sections the plates pass each other once
     const cross = quiet ? 0 : 4 * k * (1 - k) * 0.012;
@@ -346,9 +372,11 @@ export class Director {
     const f: Frame = {
       shot,
       modes: [a.mode, b.mode, a.mode === b.mode ? 0 : k],
-      turn: this.turn,
-      tilt: this.tilt,
-      apart,
+      turn: this.turn * (1 - v),
+      tilt: this.tilt * (1 - v),
+      apart: apart * (1 - v),
+      spread: tall.matches ? 1.6 : 1,
+      field: this.moment.field,
       detune: (this.detune + this.rush) * ENLARGE,
       beat: this.beat % 1000,
       black: [-wide, high],
@@ -366,10 +394,21 @@ export class Director {
     if (quiet && this.cutTo !== name) this.fade(name);
     const awake = busy || turning || settling;
     const sharpening = stage.settle(awake, dt);
-    stage.draw(f, turning || this.dirty);
+    stage.draw(f, turning || this.dirty || apart > 0.1);
     this.dirty = false;
     this.pace(stage, dt, now);
     return awake || sharpening;
+  }
+
+  /** On a phone the camera walks along the row of keys: with the scroll, or with the key that sounds. */
+  private along(shot: Shot, at: Place, k: number, dt: number): void {
+    const near = at.a.name === 'sequence' ? 1 - k : at.b.name === 'sequence' ? k : 0;
+    if (!near) return;
+    const [first, last] = [STEP_SPOTS[0]?.x ?? 0, STEP_SPOTS[15]?.x ?? 0];
+    const part = d1.now >= 0 ? d1.now / 15 : at.a.name === 'sequence' ? at.local : 0;
+    const to = (first + (last - first) * (0.12 + part * 0.76)) * near;
+    this.walk += (to - this.walk) * ease(dt, d1.now >= 0 ? 0.22 : 0.06);
+    shot.at[0] += this.walk;
   }
 
   /** With reduced motion the camera does not travel; the next view fades in instead. */
@@ -425,12 +464,16 @@ export class Director {
     const y = this.vh - this.floor;
     this.wires.forEach((el, i) => {
       const q = stage.point(0.132 - i * 0.04, 0.0065, -0.0885);
-      const deep = tall.matches ? 0 : (i % 2) * 34;
+      const upright = tall.matches;
+      const deep = (i % 2) * 34;
       const at = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
       if (at === this.hung[i]) return;
       this.hung[i] = at;
       el.style.transform = at;
-      el.style.setProperty('--long', `${Math.max(12, y - q.y + deep).toFixed(1)}px`);
+      el.style.setProperty(
+        '--long',
+        `${Math.max(12, upright ? q.x - 20 : y - q.y + deep).toFixed(1)}px`,
+      );
     });
   }
 

@@ -2,6 +2,8 @@ import { type Panel, START } from '../state/params';
 import { Engine } from './engine';
 import { PATCHES, RIFF, RIFF_STEP } from './patches';
 import { patchNote } from './player';
+import { unison } from './unison';
+import { HUSH } from '../motion/moment';
 import { midiHz } from '../state/params';
 
 /** Offline renders of the same engine the page plays, reduced to numbers. Used by tests/sound.spec.ts. */
@@ -136,6 +138,15 @@ export async function all(): Promise<Reading[]> {
           return [t, t + RIFF_STEP * 0.72];
         }),
       ),
+    ),
+  );
+  out.push(
+    read(
+      'zero, two voices as one',
+      await render(6, { ...START, detune: 0 }, (e) => {
+        unison(e.ctx, 110, 0);
+        return [HUSH];
+      }),
     ),
   );
   return out;

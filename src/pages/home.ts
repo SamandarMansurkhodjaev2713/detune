@@ -4,6 +4,12 @@ import { type Ctx, esc, foot, orderButton, panel, still, two } from './parts';
 const range = (id: string, label: string): string =>
   `<label class="fader" for="e-${id}"><span>${label}</span><output id="o-${id}"></output><input id="e-${id}" data-knob="${id}" type="range" min="0" max="100" step="1"></label>`;
 
+/** On a phone only the first sentences stay: the picture and the keys need the room. */
+const short = (text: string, keep: number): string => {
+  const all = text.split(/(?<=\.) /);
+  return `${all.slice(0, keep).join(' ')}<span class="wide-only"> ${all.slice(keep).join(' ')}</span>`;
+};
+
 /** Letters of very different widths, the way one word is squeezed and stretched by a detuned press. */
 const WORD = [62, 74, 100, 150, 122, 80];
 
@@ -15,7 +21,7 @@ export function home(c: Ctx): string {
 <div class="grating" aria-hidden="true"></div>
 ${draft()}
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
-<div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div>
+<div class="under"><p class="lead">${t.hero.lead}</p><p class="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
 </section>
 
 <section class="play" data-shot="play">
@@ -25,7 +31,7 @@ ${panel(c)}
 
 <section class="filter" data-shot="filter"><div class="pin"><div class="side">
 <h2 class="cut"><span>${t.filter.title}</span></h2>
-<p>${t.filter.body}</p>
+<p>${short(t.filter.body, 1)}</p>
 <svg class="bars" viewBox="0 0 480 200" preserveAspectRatio="none" role="img" aria-label="${t.filter.axis}"></svg>
 <div class="faders">${range('cutoff', k.cutoff)}${range('resonance', k.resonance)}</div></div></div>
 </section>
@@ -36,7 +42,7 @@ ${panel(c)}
 <div class="base"><div class="faders four">${(['attack', 'decay', 'sustain', 'release'] as const).map((id) => range(id, k[id])).join('')}</div></div></div>
 </section>
 
-<section class="sequence" data-shot="sequence"><div class="pin"><div class="band"><div class="row"><h2>${two(t.sequence.title)}</h2><p>${t.sequence.body}</p>
+<section class="sequence" data-shot="sequence"><div class="pin"><div class="band"><div class="row"><h2>${two(t.sequence.title)}</h2><p>${short(t.sequence.body, 2)}</p>
 <button class="btn run2" type="button" aria-pressed="false" data-run="${t.desk.run}" data-stop="${t.desk.stop}">${two(t.desk.run)}</button></div>
 <div class="grid" role="group" aria-label="${t.play.steps}">${Array.from({ length: 16 }, (_, i) => `<button type="button" data-step="${i}" aria-pressed="false" aria-label="${t.play.step(i + 1)}">${i + 1}</button>`).join('')}</div></div></div>
 </section>

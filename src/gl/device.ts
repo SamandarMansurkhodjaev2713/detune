@@ -341,17 +341,17 @@ export class Device {
   }
 
   /** 0 is whole, 1 is laid out in layers. Knobs leave first, the boards last. */
-  pose(k: number): void {
+  pose(k: number, spread = 1): void {
     const at = (a: number, b: number): number => smooth(a, b, k);
-    this.tops.position.y = 0.176 * at(0.02, 0.8);
-    this.buttons.position.y = 0.158 * at(0.08, 0.84);
-    this.panel.position.y = 0.128 * at(0.14, 0.88);
-    const lift = [0.078 * at(0.28, 0.94), 0.034 * at(0.36, 1)];
+    this.tops.position.y = 0.176 * spread * at(0.02, 0.8);
+    this.buttons.position.y = 0.158 * spread * at(0.08, 0.84);
+    this.panel.position.y = 0.128 * spread * at(0.14, 0.88);
+    const lift = [0.078 * spread * at(0.28, 0.94), 0.034 * spread * at(0.36, 1)];
     this.boards.forEach((b, i) => {
       b.position.y = BOARD_Y + (lift[i] ?? 0) - (i === 1 ? 0.0002 : 0);
       b.visible = k > 0.12;
     });
-    const out = 0.052 * at(0, 0.5);
+    const out = (spread > 1 ? 0.03 : 0.052) * at(0, 0.5);
     this.cheeks[0]?.position.setX(out + 0.0005);
     this.cheeks[1]?.position.setX(-out - 0.0005);
     this.boardShade.value = 1 - 0.85 * at(0.02, 0.3);

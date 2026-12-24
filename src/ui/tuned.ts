@@ -1,0 +1,103 @@
+import { $ } from './dom';
+
+/** Pixels between the letters and the edge of the window. */
+const EDGE = 16;
+
+/**
+ * The name over the moment of zero. DETUNE stands where the first screen has it, its plates come together,
+ * and when the two voices sound as one the DE leaves: what is left is TUNE, from wall to wall.
+ */
+export function tunedWord(
+  there: boolean,
+): { open: (floor: number) => void; shut: (ms: number) => void } | null {
+  const word = $('.hero .word');
+  if (!word) return null;
+  const box = document.createElement('div');
+  box.className = 'tuned';
+  box.setAttribute('aria-hidden', 'true');
+  const copy = document.createElement('div');
+  copy.className = 'word';
+  copy.style.cssText = word.style.cssText;
+  copy.innerHTML = word.innerHTML;
+  box.append(copy);
+  document.body.append(box);
+  box.animate(
+    [
+      { opacity: there ? 1 : 0, offset: 0 },
+      { opacity: 1, offset: 1 },
+    ],
+    { duration: 220 },
+  );
+  // the red plate is far out to one side and slides home
+  if (!there) {
+    copy.style.setProperty('--dx', '90px');
+    void copy.offsetWidth;
+  }
+  copy.classList.add('landing');
+  copy.style.setProperty('--dx', '0px');
+  copy.style.setProperty('--dy', '0px');
+
+  const letters = [...copy.children] as HTMLElement[];
+  // the word is stretched to the width of the window, its height is its own
+  const k = new DOMMatrixReadOnly(getComputedStyle(copy).transform).a || 1;
+  const at = letters.map((l) => l.getBoundingClientRect());
+  const [first, tee, last] = [at[0], at[2], at[at.length - 1]];
+  const size = parseFloat(getComputedStyle(copy).fontSize);
+  // the boxes are cut closer than the letters: where the ink of a capital begins and ends inside one
+  const pen = document.createElement('canvas').getContext('2d');
+  let [top, tall] = [0, 0.74 * size];
+  if (pen && first) {
+    pen.font = `900 ${size}px ${getComputedStyle(copy).fontFamily}`;
+    const e = pen.measureText('E');
+    const line = first.height / 2 + (e.fontBoundingBoxAscent - e.fontBoundingBoxDescent) / 2;
+    top = line - e.actualBoundingBoxAscent;
+    tall = e.actualBoundingBoxAscent;
+  }
+  const wide =
+    tee && last ? (innerWidth - 2 * EDGE) / (last.right + 0.015 * size * k - tee.left) : 1;
+  let moves: { l: HTMLElement; to: string; a: Animation }[] = [];
+  /** The letters grow until they stand on the knob: `floor` is its upper edge. */
+  const grow = (floor: number): typeof moves =>
+    letters.flatMap((l, i) => {
+      const r = at[i];
+      if (!r || !first || !tee) return [];
+      const high = Math.max(1, Math.min(5.5, (floor - 2.5 * EDGE) / tall));
+      const up = EDGE - r.top - top * high;
+      const to =
+        i < 2
+          ? `translate(${((first.left - tee.left) * 1.25) / k}px, ${up}px) scaleY(${high})`
+          : `translate(${(EDGE + (r.left - tee.left) * wide - r.left) / k}px, ${up}px) scale(${wide}, ${high})`;
+      l.style.transformOrigin = '0 0';
+      const a = l.animate([{ transform: 'none' }, { transform: to }], {
+        duration: 900,
+        easing: 'cubic-bezier(0.2,1.25,0.32,1)',
+        fill: 'both',
+      });
+      return [{ l, to, a }];
+    });
+  // on the first screen the copy stands in for the word itself, so there are never two of them
+  if (there) word.style.visibility = 'hidden';
+  return {
+    open: (floor) => {
+      moves = grow(floor);
+    },
+    shut: (ms) => {
+      for (const { l, to, a } of moves) {
+        a.cancel();
+        l.animate([{ transform: to }, { transform: 'none' }], {
+          duration: ms * 0.7,
+          easing: 'cubic-bezier(0.45,0,0.1,1)',
+          fill: 'both',
+        });
+      }
+      const out = box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: +there }], {
+        duration: ms,
+        fill: 'forwards',
+      });
+      void out.finished.then(() => {
+        word.style.visibility = '';
+        box.remove();
+      });
+    },
+  };
+}

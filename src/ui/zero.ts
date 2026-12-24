@@ -1,6 +1,10 @@
 import type { Director } from '../motion/director';
+import { player } from '../audio/player';
+import { calm, loop } from '../motion/loop';
+import { BACK, HUSH, LEAVE } from '../motion/moment';
 import { d1 } from '../state/instrument';
 import { cents } from '../state/params';
+import { tunedWord } from './tuned';
 import { $, t } from './dom';
 
 /** When the visitor tunes the voices together the page has a moment of silence. */
@@ -8,6 +12,10 @@ export function zero(director: Director): void {
   const done = $('.z-done');
   let was = cents(d1.panel);
   let timer = 0;
+  const m = director.moment;
+  const say = (): void => {
+    if (done) done.textContent = t.zero.done;
+  };
   const keys = [
     [$('.to0'), 0],
     [$('.to7'), 7],
@@ -23,17 +31,82 @@ export function zero(director: Director): void {
       if (done) done.textContent = '';
       return;
     }
-    timer = window.setTimeout(() => {
-      director.flat();
-      if (done) done.textContent = t.zero.done;
-    }, 350);
+    if (whole()) begin();
+    else
+      timer = window.setTimeout(() => {
+        director.flat();
+        say();
+      }, 350);
+  };
+  /** The moment needs the whole window, the model and nobody who asked for less motion. */
+  const whole = (): boolean =>
+    !m.on &&
+    !calm.matches &&
+    director.stage !== null &&
+    director.partedTo === 0 &&
+    $('.hero') !== null &&
+    !document.documentElement.classList.contains('tuning');
+
+  const begin = (): void => {
+    m.start();
+    d1.seated = true;
+    player.tuned();
+    navigator.vibrate?.(12);
+    const word = tunedWord(scrollY < 40);
+    const away = (['.bar', '.desk', 'main'] as const).map((s) =>
+      $(s)?.animate(
+        s === 'main'
+          ? [{ opacity: 1 }, { opacity: 0 }]
+          : [{ transform: 'none' }, { transform: `translateY(${s === '.bar' ? -110 : 110}%)` }],
+        { duration: 340, easing: 'cubic-bezier(0.5,0,0.2,1)', fill: 'forwards' },
+      ),
+    );
+    let stage = 0;
+    const hurry = (e: Event): void => {
+      if (e instanceof KeyboardEvent && e.key.startsWith('Arrow')) return;
+      if (m.t < 0.25) return;
+      m.hurry();
+      player.untuned();
+    };
+    const events = ['wheel', 'pointerdown', 'keydown', 'touchstart'];
+    for (const n of events) addEventListener(n, hurry, { passive: true });
+    loop.add(() => {
+      if (stage > 2) return false;
+      if (stage === 0 && m.t >= HUSH) {
+        stage = 1;
+        word?.open(director.stage?.knobTop ?? 0);
+        navigator.vibrate?.(35);
+      }
+      if (stage < 2 && (m.t >= LEAVE || !m.on)) {
+        stage = 2;
+        word?.shut(BACK * 1000);
+        for (const a of away) a?.reverse();
+        d1.seated = false;
+        d1.changed();
+        say();
+      }
+      if (!m.on) {
+        stage = 3;
+        for (const n of events) removeEventListener(n, hurry);
+        setTimeout(() => {
+          for (const a of away) a?.cancel();
+        }, 60);
+      }
+      return stage < 3;
+    });
   };
   d1.subscribe(show);
   show();
   document.addEventListener('tongue', () => {
-    if (done?.textContent) done.textContent = t.zero.done;
+    if (done?.textContent) say();
   });
-  if (!was && done) done.textContent = t.zero.done;
+  if (!was) say();
+  // the hint belongs to the knob under it and goes when the knob leaves
+  const hint = $('.aim');
+  if (hint)
+    addEventListener('scroll', () => hint.classList.toggle('gone', scrollY > 30), {
+      passive: true,
+    });
   const go = (to: number): void => {
     const from = d1.panel.detune;
     const start = performance.now();
