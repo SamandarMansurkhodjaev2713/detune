@@ -1,6 +1,8 @@
 # Sound
 
-Nothing sounds until it is asked to: by the switch in the top row, the sound row, a patch or the sequencer. The switch is on every page, says what it does, is remembered and turns everything off with one press. There are no recordings; all of it is worked out in the browser, and the audio engine is created on the first press.
+Nothing sounds until something is pressed: a control of the instrument, the switch in the top row, the sound row, a patch or the sequencer. A control sounds while it is held, a quick click still gives a note of 0.2 s, and arrow keys give a short one. The switch is on every page, says what it does, is remembered and turns everything off with one press; after that no other key brings the sound back. There are no recordings; all of it is worked out in the browser. The two pieces of noise it needs are made while the page is idle, the audio engine on the first press.
+
+A phone lets a page sound only when the finger is lifted. The first tap therefore plays its note at the end, and the row says that the sound is on.
 
 ## Circuit
 

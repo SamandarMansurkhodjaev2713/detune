@@ -58,13 +58,15 @@ export const en = {
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
     hint: 'Slide left, to zero',
-    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Switch the sound on and two voices argue. At zero they agree.',
+    body: 'The D-1 is a desktop analogue synthesiser with one big knob. Turn it and two voices argue. At zero they agree.',
   },
   play: {
     title: 'It works. Play it',
     body: 'Every knob here turns and every key presses. What you hear is made in this browser, live.',
     keys: 'On a keyboard, A to K play notes.',
     drag: 'Drag the paper to walk round it.',
+    wheel: 'Click a knob and the wheel turns it.',
+    lent: 'now the wheel turns it',
     panel: 'Front panel',
     steps: 'Sequencer keys',
     knobs,

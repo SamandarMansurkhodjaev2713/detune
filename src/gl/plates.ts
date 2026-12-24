@@ -182,6 +182,14 @@ gl_FragColor=vec4(o3,1.);}`,
     gl.autoClear = clear;
   }
 
+  /** The kept pictures went with the graphics card. */
+  forget(): void {
+    this.copy?.dispose();
+    this.old?.dispose();
+    this.copy = this.old = null;
+    this.wipe = 1;
+  }
+
   dispose(): void {
     this.copy?.dispose();
     this.old?.dispose();

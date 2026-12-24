@@ -19,5 +19,5 @@ export function render(page: Page, t: Copy): string {
     page === 'lost' && t.lang === 'en'
       ? `<script>(function(l){if(/\\/404\\.html$/.test(l.pathname))return;var b=/\\.github\\.io$/.test(l.hostname)?'/'+l.pathname.split('/')[1]+'/':'/';if(l.pathname.indexOf(b+'ru/')===0)l.replace(b+'ru/404.html');else document.write('<base href="'+b+'">')})(location)</script>`
       : '';
-  return `<!doctype html><html lang="${t.lang}" data-root="${root}"><head>${fix}${head(c)}</head><body class="p-${page}"><canvas id="stage" aria-hidden="true"></canvas>${bar(c)}${BODY[page](c)}${page === 'lost' ? '' : desk(c)}<i class="echo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="#ff3b1f" d="M3 1l17 12-8 .8L16 22l-3.4 1.4L9 15.500l-6 5z"/></svg></i></body></html>`;
+  return `<!doctype html><html lang="${t.lang}" data-root="${root}"><head>${fix}${head(c)}</head><body class="p-${page}"><canvas id="stage" aria-hidden="true"></canvas>${bar(c)}${BODY[page](c)}${page === 'home' || page === 'sound' ? desk(c) : ''}<i class="echo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="#ff3b1f" d="M3 1l17 12-8 .8L16 22l-3.4 1.4L9 15.500l-6 5z"/></svg></i></body></html>`;
 }

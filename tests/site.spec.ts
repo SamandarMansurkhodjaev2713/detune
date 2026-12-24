@@ -111,27 +111,165 @@ test('the end of the page brings the voices to zero by itself, and leaving gives
   await expect(page.locator('.tuned')).toHaveCount(0);
 });
 
-test('zero holds the page still: a wheel that goes on turning saves nothing up', async ({
+test('zero does not hold the page: a wheel that goes back ends the moment at once', async ({
   page,
 }) => {
   test.skip(!wide(page) || test.info().project.name !== 'chromium', 'needs a wheel');
+  await light(page);
   await page.goto('./');
   await ready(page);
-  await page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>('[data-shot=back]');
-    scrollTo({ top: (el?.offsetTop ?? 0) + innerHeight, behavior: 'instant' });
-  });
-  await page.waitForTimeout(600);
-  await page.locator('.panel [data-ctl=detune]').focus();
-  await page.keyboard.press('Home');
-  // Home on the knob is zero cents, not the top of the page
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
   await expect(page.locator('.tuned')).toHaveCount(1);
+  await page.waitForTimeout(900);
   const y = await page.evaluate(() => scrollY);
   await page.mouse.move(700, 400);
-  while (await page.evaluate(() => document.documentElement.matches('.fixed')))
-    await page.mouse.wheel(0, 120);
-  await page.waitForTimeout(700);
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(260);
+  await page.mouse.wheel(0, -400);
+  await expect(page.locator('.tuned')).toHaveCount(0, { timeout: 2500 });
+  // the page went exactly as far as the wheel, and the words are back
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y - 400);
+  await expect(page.locator('main')).toHaveCSS('opacity', '1');
+  // far from there the knob goes home by itself, and that starts nothing
+  await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
+  await expect(page.locator('.r-c')).toContainText('7');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.tuned')).toHaveCount(0);
+  await expect(page.locator('main')).toHaveCSS('opacity', '1');
+});
+
+test('the first press on the instrument sounds, and a sound switched off stays off', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await ready(page);
+  const key = page.locator('[data-sound]');
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  const knob = page.locator('.panel [data-ctl=detune]');
+  await expect(knob).toBeVisible();
+  const press = async (): Promise<void> => {
+    if (wide(page)) await knob.click();
+    else await knob.tap();
+  };
+  await press();
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  // a quick press is still a note, and it ends
+  await expect(page.locator('.hold')).not.toHaveAttribute('data-on', '', { timeout: 3000 });
+  await key.click();
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  await press();
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.hold')).not.toHaveAttribute('data-on', '');
+});
+
+test('the wheel is the page’s until a knob is clicked', async ({ page }) => {
+  test.skip(!wide(page) || test.info().project.name === 'phone', 'needs a wheel');
+  await light(page);
+  await page.goto('./');
+  await ready(page);
+  const knob = page.locator('.panel [data-ctl=cutoff]');
+  await expect(knob).toBeVisible();
+  const b = await knob.boundingBox();
+  if (!b) throw new Error('no knob');
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(60);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(500);
+  const was = Number(await knob.getAttribute('aria-valuenow'));
+  await page.mouse.click(x, y);
+  await expect(knob).toHaveAttribute('data-armed', '');
+  await page.mouse.wheel(0, -340);
+  await expect
+    .poll(async () => Number(await knob.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(was);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.mouse.move(x, 20);
+  await expect(knob).not.toHaveAttribute('data-armed', '');
+});
+
+test('what can be seen can be pressed: nothing on the instrument lies under a row or a sheet', async ({
+  page,
+}) => {
+  await light(page);
+  await page.goto('./');
+  await ready(page);
+  for (const place of [0, 1.9, 3.2]) {
+    await page.evaluate((v) => scrollTo({ top: v * innerHeight, behavior: 'instant' }), place);
+    await page.waitForTimeout(900);
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.panel [data-ctl], .panel [data-step]')]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !hit?.closest('.panel');
+        })
+        .map((el) => el.getAttribute('aria-label')),
+    );
+    expect(covered).toEqual([]);
+  }
+});
+
+test('every patch of the list can be pressed, down to the last', async ({ page }) => {
+  await light(page);
+  await page.goto('sound/');
+  await ready(page);
+  for (const patch of await page.locator('[data-patch]').all()) {
+    await patch.click();
+    await expect(patch).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('the menu covers a long page from any place of it', async ({ page }) => {
+  await light(page);
+  await page.goto('order/');
+  await ready(page);
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' }));
+  await page.locator('.menu-open').click();
+  await expect(page.locator('html')).toHaveClass(/parted/);
+  await page.waitForTimeout(1600);
+  const over = await page.evaluate(() => {
+    const page = document.querySelector('main');
+    const words = document.querySelector('#menu nav');
+    if (!page || !words) return ['nothing'];
+    const m = page.getBoundingClientRect();
+    const [top = 0, , bottom = 0] = (
+      /inset\((.*)\)/.exec(getComputedStyle(page).clipPath)?.[1] ?? '0'
+    )
+      .split(' ')
+      .map(parseFloat);
+    // the part of the page that is left, as it stands in the window
+    const part = { l: m.left, r: m.right, t: m.top + top, b: m.bottom - bottom };
+    const n = words.getBoundingClientRect();
+    const [x, y] = [
+      Math.min(part.r, n.right) - Math.max(part.l, n.left),
+      Math.min(part.b, n.bottom) - Math.max(part.t, n.top),
+    ];
+    return x > 4 && y > 4 ? [`${Math.round(x)} by ${Math.round(y)}`] : [];
+  });
+  expect(over).toEqual([]);
+});
+
+test('a graphics card that is taken away and given back', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium', 'the extension is not everywhere');
+  const errors = listen(page);
+  await page.goto('./');
+  await ready(page);
+  await page.evaluate(async () => {
+    const gl = document.querySelector<HTMLCanvasElement>('#stage')?.getContext('webgl2');
+    const card = gl?.getExtension('WEBGL_lose_context');
+    card?.loseContext();
+    await new Promise((r) => setTimeout(r, 700));
+    card?.restoreContext();
+    await new Promise((r) => setTimeout(r, 1500));
+  });
+  await expect(page.locator('html')).toHaveClass(/(^| )gl( |$)/);
+  const knob = page.locator('.panel [data-ctl=detune]');
+  await knob.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(knob).toHaveAttribute('aria-valuetext', '8 cents');
+  expect(errors.filter((e) => !/context/i.test(e))).toEqual([]);
 });
 
 test('the sound is asked for, remembered and switched off with one press', async ({ page }) => {
@@ -153,7 +291,10 @@ test('the sound is asked for, remembered and switched off with one press', async
 test('keys, sequencer and piano keys play', async ({ page }) => {
   await page.goto('./');
   await ready(page);
+  // the row of keys comes out from under the bottom of the window with the next picture
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.8, behavior: 'instant' }));
   const key = page.locator('.panel [data-step="1"]');
+  await expect(key).toBeVisible();
   await key.focus();
   await page.keyboard.press('Enter');
   await expect(key).toHaveAttribute('aria-pressed', 'true');
@@ -368,7 +509,7 @@ for (const [w, h, path] of [
         scrollTo({ top: y, behavior: 'instant' });
         for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
         // zero takes the window for itself, and that is the end of the page
-        if (document.documentElement.classList.contains('fixed')) break;
+        if (document.querySelector('.tuned')) break;
         for (const el of list) {
           const r = el.getBoundingClientRect();
           const whole =

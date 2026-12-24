@@ -25,8 +25,10 @@ class Hand {
   /** `to` turns the place where the knob stood into the place where it should be. */
   put(inside: boolean, dt: number, to: (of: number) => number): void {
     const now = d1.panel[this.knob];
+    // it sits in its zero and does not turn yet: whatever is asked of it waits
+    if (d1.seated && this.knob === 'detune') return;
     if (this.free || (!inside && !this.holds)) return;
-    if (this.holds && Math.abs(now - this.is) > 1e-6 && !d1.seated) {
+    if (this.holds && Math.abs(now - this.is) > 1e-6) {
       this.free = true;
       return;
     }

@@ -1,3 +1,5 @@
+import { hiss } from './made';
+
 /** What an instrument that is switched on does while nobody plays: it hums, and its two voices leak through. */
 export interface Mood {
   /** The two voices. */
@@ -70,22 +72,7 @@ export class Bed {
     ] as const)
       osc('sine', hz, v, this.mains);
     this.mains.connect(this.all);
-    // four seconds of noise made from a seed, joined to itself without a seam
-    const n = Math.round(ctx.sampleRate * 4);
-    const seam = Math.round(ctx.sampleRate * 0.25);
-    const raw = new Float32Array(n + seam);
-    let seed = 1234;
-    for (let i = 0; i < raw.length; i++) {
-      seed = (seed * 16807) % 2147483647;
-      raw[i] = seed / 1073741823.5 - 1;
-    }
-    const loop = ctx.createBuffer(1, n, ctx.sampleRate);
-    const d = loop.getChannelData(0);
-    for (let i = 0; i < n; i++) {
-      const k = Math.min(1, i / seam);
-      d[i] = (raw[i] ?? 0) * Math.sqrt(k) + (k < 1 ? (raw[n + i] ?? 0) * Math.sqrt(1 - k) : 0);
-    }
-    const noise = new AudioBufferSourceNode(ctx, { buffer: loop, loop: true });
+    const noise = new AudioBufferSourceNode(ctx, { buffer: hiss(), loop: true });
     noise
       .connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2300, Q: 0.4 }))
       .connect(this.hiss)

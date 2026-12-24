@@ -49,10 +49,31 @@ const pages = (): Plugin => ({
   },
 });
 
+/** The styles go inside the page: the first picture does not wait for one more answer of the server. */
+const inside = (): Plugin => ({
+  name: 'inside',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    for (const f of Object.values(bundle)) {
+      if (f.type !== 'asset' || !f.fileName.endsWith('.html')) continue;
+      f.source = String(f.source).replace(
+        /<link rel="stylesheet"[^>]* href="([^"]*)(assets\/[^"]+\.css)">/,
+        (_line, root: string, name: string) => {
+          const css = bundle[name];
+          if (css?.type !== 'asset') throw new Error(`${name} is not in the bundle`);
+          const text = String(css.source).replace(/url\((["']?)\.\.\//g, `url($1${root}`);
+          return `<style data-from="${root}${name}">${text.trim()}</style>`;
+        },
+      );
+    }
+  },
+});
+
 export default defineConfig({
   base: './',
   appType: 'mpa',
-  plugins: [pages()],
+  plugins: [pages(), inside()],
   server: { port: 5102, strictPort: true },
   preview: { port: 5202, strictPort: true },
   build: {

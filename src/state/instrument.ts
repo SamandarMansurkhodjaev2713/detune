@@ -14,6 +14,8 @@ class Instrument {
   /** Octaves away from A 440 of the note last asked for, as a frequency. */
   hz = 220;
   sounding = false;
+  /** The red knob was last turned by the visitor, not by the scroll. */
+  hand = false;
   /** The big knob has clicked into zero and does not turn until the moment is over. */
   seated = false;
   running = false;
@@ -44,6 +46,7 @@ class Instrument {
     const v = snap(knob, clamp(to));
     if (v === this.panel[knob]) return;
     this.panel[knob] = v;
+    if (knob === 'detune') this.hand = remember;
     if (remember) this.save();
     this.changed();
   }

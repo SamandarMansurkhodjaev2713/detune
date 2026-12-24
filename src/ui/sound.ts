@@ -36,6 +36,15 @@ export function sound(director: Director): void {
     key.classList.add('ask');
   });
   show();
+  // Safari counts the end of a touch and a click, not the press itself
+  for (const n of ['pointerup', 'touchend', 'click', 'keydown'])
+    addEventListener(
+      n,
+      () => {
+        player.nudge();
+      },
+      { passive: true },
+    );
   // chosen on an earlier page or visit: a browser still wants one press before the first sound
   if (player.wish) {
     const from = new AbortController();

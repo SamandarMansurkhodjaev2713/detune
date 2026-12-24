@@ -1,3 +1,4 @@
+import { room } from './made';
 import { CEILING } from './out';
 import {
   amountCents,
@@ -38,25 +39,6 @@ const tanh = (): Float32Array<ArrayBuffer> => {
   for (let i = 0; i < c.length; i++) c[i] = Math.tanh(((i / (c.length - 1)) * 2 - 1) * 4);
   return c;
 };
-
-/** A small room, about a second long, made of seeded noise so every render is the same. */
-function room(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.round(ctx.sampleRate * 1.1);
-  const b = ctx.createBuffer(2, n, ctx.sampleRate);
-  let seed = 440;
-  for (let ch = 0; ch < 2; ch++) {
-    const d = b.getChannelData(ch);
-    let low = 0;
-    for (let i = 0; i < n; i++) {
-      seed = (seed * 16807) % 2147483647;
-      const t = i / ctx.sampleRate;
-      const open = 0.5 * Math.exp(-t * 5) + 0.06;
-      low += (seed / 1073741823.5 - 1 - low) * open;
-      d[i] = low * Math.exp(-t * 5.2) * Math.min(1, t / 0.004);
-    }
-  }
-  return b;
-}
 
 /**
  * One voice, wired like the panel reads: two oscillators, drive, filter, envelope.
@@ -114,7 +96,7 @@ export class Engine {
     const vca = g(0);
     const wet = g(0.2);
     const rumble = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 24, Q: -3 });
-    const verb = new ConvolverNode(ctx, { buffer: room(ctx) });
+    const verb = new ConvolverNode(ctx, { buffer: room(ctx.sampleRate) });
     const third = g(1 / 3);
     const top = new WaveShaperNode(ctx, { curve: ceiling() });
 

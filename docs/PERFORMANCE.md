@@ -2,11 +2,12 @@
 
 ## What makes it light
 
-- **The first picture is HTML.** The instrument is there as a line drawing before any script has run. The scene comes after it, in its own file, and never blocks a tap.
+- **The first picture is the page itself.** Styles are inside the HTML, and the instrument is there as two small photographs, one for each plate. The scene comes after them, in its own file, and never blocks a tap.
+- **The model comes in the order it is seen.** First what can be seen from above. The case follows after the opening, the two boards when the page begins to move towards them. A file that does not arrive in ten seconds leaves the pictures in its place, and everything can still be played.
 - **One loop, and it sleeps.** Everything that moves is asked by one `requestAnimationFrame`. Fourteen seconds after the last action and in a hidden tab nothing is drawn at all.
 - **Draw what has changed.** While only the printing plates or the rings of zero move, the finished picture under them is kept and the model is not drawn again. Shadows are drawn again only when a knob, a key or the case has moved.
 - **The print is one texture.** Labels, lines and scales of the panel are a two-channel texture of 4096 × 2115, half of that on a phone. Contact shadows are baked into four small maps.
-- **Density follows the machine.** The scene is measured while it runs. If frames come late it is drawn with fewer pixels and gets them back at rest; the model, the light and the print stay as they are.
+- **Density follows the machine.** The first two seconds in motion are measured in groups of twenty frames, and after that the scene is measured while it runs. If frames come late it is drawn with fewer pixels and gets them back at rest; the model, the light and the print stay as they are.
 - **A machine that draws without a graphics card** is noticed within a few frames. It gets half the density and keeps real time, so things take as long as they should and only the frames between are missing.
 - **The sheet first, the scene second.** From page to page the model waits until the new sheet has come over the old one.
 - **No smooth-scroll library.** The page scrolls by itself. Only the camera arrives a little later.

@@ -5,6 +5,7 @@ import {
   InterleavedBufferAttribute,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { bring } from './files';
 
 /** One material's share of a part. */
 export interface Piece {
@@ -47,9 +48,7 @@ export async function model(url: string): Promise<Map<string, Piece[]>> {
   } catch {
     // no workers here: it unpacks in place
   }
-  const file = await fetch(url);
-  if (!file.ok) throw new Error(url);
-  const data = await file.arrayBuffer();
+  const data = await (await bring(url)).arrayBuffer();
   const length = new DataView(data).getUint32(12, true);
   const pack = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, length))) as Pack;
   const bytes = new Uint8Array(data, 28 + length);

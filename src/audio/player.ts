@@ -15,6 +15,11 @@ interface Job {
   play: (i: number, t: number) => void;
 }
 
+/** A note is never shorter than this, seconds: a quick click on a key has to be heard as well. */
+const SHORTEST = 0.2;
+/** A note that nobody holds, seconds. */
+const BLIP = 0.42;
+
 /** Starts and stops notes. Nothing is created until somebody asks for sound. */
 class Player {
   engine: Engine | null = null;
@@ -32,6 +37,9 @@ class Player {
   private ahead: { t: number; key: number }[] = [];
   private keys: number[] = [];
   private held = false;
+  /** When the held note began, by the clock of the sound card and by the clock on the wall. */
+  private since = { card: 0, wall: 0 };
+  private ending = 0;
   private cut: (() => void) | null = null;
 
   /** Must be called from a click, a key or a finished tap. */
@@ -51,6 +59,50 @@ class Player {
     if (!this.wish) this.say(true);
     this.out?.open(true);
     return this.engine;
+  }
+
+  /** The browser lets the page sound only from a press, and not every press counts in every browser. */
+  nudge(): void {
+    if (this.wish && this.ctx && this.ctx.state !== 'running' && !document.hidden)
+      void this.ctx.resume();
+  }
+
+  /** The row or a patch is playing: a control that is turned is heard without a note of its own. */
+  get busy(): boolean {
+    return d1.running || this.patch !== '';
+  }
+
+  /** A press on the instrument itself. It sounds at once, unless the visitor has switched the sound off. */
+  hear(): boolean {
+    if (this.wish === false) {
+      document.dispatchEvent(new Event('ask'));
+      return false;
+    }
+    this.hold();
+    return this.held;
+  }
+
+  /** A note that ends by itself; another one before its end makes it longer. */
+  blip(seconds = BLIP): void {
+    clearTimeout(this.ending);
+    if (!this.held && !this.hear()) return;
+    this.ending = window.setTimeout(() => {
+      this.release();
+    }, seconds * 1000);
+  }
+
+  /** One key of the row, heard as it is switched on. */
+  step(i: number): void {
+    if (this.busy) return;
+    if (this.wish === false) {
+      document.dispatchEvent(new Event('ask'));
+      return;
+    }
+    const e = this.wake();
+    if (!e || !this.ctx) return;
+    const t = this.ctx.currentTime + 0.004;
+    e.on({ hz: midiHz(RIFF[i] ?? 45) }, t);
+    e.off(t + RIFF_STEP * 1.4);
   }
 
   get awake(): boolean {
@@ -117,17 +169,31 @@ class Player {
   }
 
   hold(midi = 57): void {
+    clearTimeout(this.ending);
     const e = this.wake();
     if (!e || !this.ctx) return;
     this.stopJob();
     this.held = true;
+    this.since = { card: this.ctx.currentTime, wall: performance.now() };
     d1.hz = midiHz(midi);
     e.on({ hz: d1.hz }, this.ctx.currentTime + 0.004);
     this.mark();
   }
 
   release(): void {
+    clearTimeout(this.ending);
     if (!this.held) return;
+    const left = SHORTEST - ((this.ctx?.currentTime ?? 0) - this.since.card);
+    // the sound card may still be waking up, but nobody waits for it longer than a second
+    if (left > 0.01 && performance.now() - this.since.wall < 1000) {
+      this.ending = window.setTimeout(
+        () => {
+          this.release();
+        },
+        left * 1000 + 4,
+      );
+      return;
+    }
     this.held = false;
     this.keys = [];
     this.engine?.off();
@@ -213,6 +279,7 @@ class Player {
   }
 
   stop(): void {
+    clearTimeout(this.ending);
     this.stopJob();
     this.held = false;
     this.engine?.off();

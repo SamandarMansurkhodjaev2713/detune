@@ -1,6 +1,7 @@
 import {
   Color,
   DirectionalLight,
+  type Group,
   LinearMipmapLinearFilter,
   NeutralToneMapping,
   PCFShadowMap,
@@ -16,7 +17,7 @@ import type { Field } from '../motion/moment';
 import { FACE, SPOTS } from '../state/layout';
 import { Device } from './device';
 import { figures } from './figures';
-import type { Side } from './materials';
+import { bring } from './files';
 import { breath } from './model';
 import { Paper } from './paper';
 import { Plates } from './plates';
@@ -56,6 +57,9 @@ const RAD = Math.PI / 180;
 /** One scene, one renderer, one camera for the whole site. */
 export class Stage {
   readonly device = new Device();
+  /** The case is under the panel, and the boards are in the case. */
+  whole = false;
+  full = false;
   private readonly gl: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.05, 30);
@@ -85,6 +89,7 @@ export class Stage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly small: boolean,
+    private readonly base: string,
   ) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.toneMapping = NeutralToneMapping;
@@ -111,28 +116,27 @@ export class Stage {
     this.scene.add(this.key, this.key.target);
   }
 
-  async load(base: string, side: Side): Promise<void> {
-    const get = async (name: string): Promise<Texture> => {
-      const file = await fetch(`${base}models/${name}.webp`);
-      if (!file.ok) throw new Error(name);
-      // unpacked away from the main thread, or the largest one would hold a frame up
-      const t = new Texture(
-        await createImageBitmap(await file.blob(), {
-          imageOrientation: 'flipY',
-          colorSpaceConversion: 'none',
-          premultiplyAlpha: 'none',
-        }),
-      );
-      t.flipY = false;
-      t.needsUpdate = true;
-      this.maps.push(t);
-      return t;
-    };
-    const [print, aoPanel, aoFloor, aoBoard] = await Promise.all([
-      get(this.small ? 'print-s' : 'print'),
-      get('ao-panel'),
-      get('ao-floor'),
-      get('ao-board'),
+  private async map(name: string): Promise<Texture> {
+    // unpacked away from the main thread, or the largest one would hold a frame up
+    const t = new Texture(
+      await createImageBitmap(await bring(`${this.base}models/${name}.webp`), {
+        imageOrientation: 'flipY',
+        colorSpaceConversion: 'none',
+        premultiplyAlpha: 'none',
+      }),
+    );
+    t.flipY = false;
+    t.needsUpdate = true;
+    this.maps.push(t);
+    return t;
+  }
+
+  /** What the first picture needs. With `above` it is seen from straight above, and the case may come later. */
+  async load(above: boolean): Promise<void> {
+    const [print, aoPanel, aoFloor] = await Promise.all([
+      this.map(this.small ? 'print-s' : 'print'),
+      this.map('ao-panel'),
+      this.map('ao-floor'),
       // the socket names are drawn into a texture, which needs the face to be there
       document.fonts.load('700 34px Anybody').catch(() => []),
     ]);
@@ -150,12 +154,14 @@ export class Stage {
       this.paper.u.uNum.value = atlas;
       this.maps.push(atlas);
     }
-    await this.device.load(`${base}models/d1.glb`, { print, aoPanel, aoBoard });
+    await this.device.load(`${this.base}models/d1.glb`, print, aoPanel);
+    if (!above) {
+      this.device.root.add(await this.device.box(`${this.base}models/d1-case.glb`));
+      this.whole = true;
+    }
     await breath();
-    this.device.dress(side, true);
     this.scene.add(this.paper.mesh, this.device.root);
-    // compile everything, the boards included, before the first visible frame
-    this.device.pose(1);
+    // compile everything before the first visible frame
     this.resize();
     await this.gl.compileAsync(this.scene, this.camera);
     await this.plates.prepare(this.gl);
@@ -184,6 +190,43 @@ export class Stage {
     this.plates.roll = 0;
     this.plates.red.set(2, 0);
     this.plates.draw(this.gl);
+  }
+
+  /** The parts that the first picture does without, each when it is asked for and never in one long step. */
+  async fill(): Promise<void> {
+    if (this.whole) return;
+    await this.join(await this.device.box(`${this.base}models/d1-case.glb`));
+    this.whole = true;
+  }
+
+  async open(): Promise<void> {
+    if (this.full) return;
+    const ao = await this.map('ao-board');
+    for (const board of await this.device.layers(`${this.base}models/d1-in.glb`, ao))
+      await this.join(board);
+    this.full = true;
+  }
+
+  private async join(part: Group): Promise<void> {
+    part.visible = true;
+    await this.gl.compileAsync(part, this.camera, this.scene);
+    await breath();
+    this.device.root.add(part);
+    this.gl.shadowMap.needsUpdate = true;
+    // the pose is taken again, now with this part
+    this.apart = -1;
+    this.shown = '';
+  }
+
+  /** The graphics card has forgotten everything: the light of the room is worked out again, the rest is sent anew. */
+  revive(): void {
+    this.env?.dispose();
+    this.env = room(this.gl);
+    this.scene.environment = this.env;
+    this.plates.forget();
+    this.shown = '';
+    this.kept = false;
+    this.gl.shadowMap.needsUpdate = true;
   }
 
   /** The canvas changes size only together with the window: every other change would blank it for a frame. */

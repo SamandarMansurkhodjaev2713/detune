@@ -4,7 +4,8 @@ const port = Number(process.env.PORT ?? 5202);
 
 export default defineConfig({
   testDir: 'tests',
-  fullyParallel: false,
+  // on a hosted machine the parts of a run are cut by tests, not by files
+  fullyParallel: Boolean(process.env.CI),
   // one browser at a time: several WebGL contexts at once measure the machine, not the page
   workers: 1,
   retries: process.env.CI ? 1 : 0,

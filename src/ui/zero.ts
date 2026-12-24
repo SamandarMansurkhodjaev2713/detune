@@ -3,13 +3,14 @@ import { player } from '../audio/player';
 import { touch } from '../audio/touch';
 import { calm, loop } from '../motion/loop';
 import { BACK, HUSH, LEAVE } from '../motion/moment';
-import { still } from '../motion/still';
 import { d1 } from '../state/instrument';
 import { cents } from '../state/params';
+import { settle } from './intro';
 import { tunedWord } from './tuned';
 import { $, t } from './dom';
 
-const touched = (e: Event): boolean => e instanceof PointerEvent && e.pointerType === 'touch';
+/** Pixels of scroll that mean the visitor is leaving. */
+const AWAY = 24;
 
 /** When the visitor tunes the voices together the page has a moment of silence. */
 export function zero(director: Director): void {
@@ -35,8 +36,11 @@ export function zero(director: Director): void {
       if (done) done.textContent = '';
       return;
     }
-    if (whole()) begin();
-    else
+    // brought there by the scroll on the way back from somewhere: nobody has tuned anything
+    const asked = d1.hand || director.scene === 'zero';
+    if (whole()) {
+      if (asked) begin();
+    } else
       timer = window.setTimeout(() => {
         director.flat();
         say();
@@ -53,14 +57,17 @@ export function zero(director: Director): void {
 
   const begin = (): void => {
     m.start();
-    still('zero', true);
     touch('notch');
     d1.seated = true;
     player.tuned();
     navigator.vibrate?.(12);
     // the word of the first screen, if it stands where the page puts it
     const first = $('.stand')?.getBoundingClientRect().top ?? -1;
-    const word = tunedWord(Math.abs(first) < 40);
+    const there = Math.abs(first) < 40;
+    const word = tunedWord(there);
+    // at the end of the page the scroll itself has brought the voices here, and only going back is leaving
+    const last = director.scene === 'zero';
+    let from = scrollY;
     const away = (['.bar', '.desk', 'main'] as const).map((s) =>
       $(s)?.animate(
         s === 'main'
@@ -70,25 +77,24 @@ export function zero(director: Director): void {
       ),
     );
     let stage = 0;
-    let flick = performance.now();
-    const hurry = (e: Event): void => {
-      if (e instanceof KeyboardEvent && e.key.startsWith('Arrow')) return;
-      // a key that moves the page has to find it free
-      if (e instanceof KeyboardEvent) still('zero', false);
-      if (m.t < 0.25) return;
-      // the end of a flick that brought the page here is not a wish to leave
-      const fresh = e.timeStamp - flick > 260;
-      if (e.type === 'wheel') flick = e.timeStamp;
-      if (e.type === 'wheel' || e.type === 'touchstart' || touched(e)) {
-        if (m.t < HUSH + 0.9 || !fresh) return;
-      }
+    const leave = (): void => {
+      if (stage > 1) return;
       m.hurry();
       player.untuned();
     };
-    const events = ['wheel', 'pointerdown', 'keydown', 'touchstart'];
-    for (const n of events) addEventListener(n, hurry, { passive: true });
+    const pressed = (e: Event): void => {
+      // the arrows are still turning the knob, and the key that brought it here may still be down
+      if (e instanceof KeyboardEvent && (e.repeat || e.key.startsWith('Arrow'))) return;
+      if (m.t >= 0.25) leave();
+    };
+    const events = ['pointerdown', 'keydown'];
+    for (const n of events) addEventListener(n, pressed, { passive: true });
     loop.add(() => {
       if (stage > 2) return false;
+      // the page is free all the time: a hand that scrolls away gets it back at once
+      const gone = last ? from - scrollY : Math.abs(scrollY - from);
+      if (last) from = Math.max(from, scrollY);
+      if (gone > AWAY) leave();
       if (stage === 0 && m.t >= HUSH) {
         stage = 1;
         word?.open();
@@ -96,7 +102,7 @@ export function zero(director: Director): void {
       }
       if (stage < 2 && (m.t >= LEAVE || !m.on)) {
         stage = 2;
-        word?.shut(BACK * 1000);
+        word?.shut(BACK * 1000, there && Math.abs(scrollY - from) < 2);
         for (const a of away) a?.reverse();
         d1.seated = false;
         d1.changed();
@@ -104,8 +110,7 @@ export function zero(director: Director): void {
       }
       if (!m.on) {
         stage = 3;
-        still('zero', false);
-        for (const n of events) removeEventListener(n, hurry);
+        for (const n of events) removeEventListener(n, pressed);
         setTimeout(() => {
           for (const a of away) a?.cancel();
         }, 60);
@@ -136,9 +141,17 @@ export function zero(director: Director): void {
     step();
   };
   $('.to0')?.addEventListener('click', () => {
-    go(0);
+    // already there: the voices meet once more
+    if (!cents(d1.panel) && whole()) begin();
+    else go(0);
   });
   $('.to7')?.addEventListener('click', () => {
-    go(0.14);
+    if (cents(d1.panel) !== 7) {
+      go(0.14);
+      return;
+    }
+    // already there: the red plate nudges and the two voices are heard
+    if (!calm.matches) settle(director);
+    player.blip(0.9);
   });
 }

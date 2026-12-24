@@ -3,6 +3,7 @@ import { player } from '../audio/player';
 import { d1 } from '../state/instrument';
 import { beats, cents, fold, octave } from '../state/params';
 import { $, $$, print, t } from './dom';
+import { ear } from './ear';
 import { hint } from './hint';
 
 /** The row that stays on every screen: hold, run, and what the ear should be hearing. */
@@ -19,6 +20,7 @@ export function desk(): void {
   pull?.addEventListener('input', () => {
     d1.turn('detune', pull.valueAsNumber / 50);
   });
+  if (pull) ear(pull);
   piano();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && d1.sounding) player.stop();
@@ -55,19 +57,30 @@ export function desk(): void {
 
 function holding(hold: HTMLButtonElement): void {
   let asleep = false;
+  let pressed = false;
   hold.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     hold.setPointerCapture(e.pointerId);
+    pressed = true;
     asleep = e.pointerType !== 'mouse' && !player.awake;
     if (!asleep) player.hold();
   });
   hold.addEventListener('pointerup', () => {
-    player.release();
-    if (asleep && player.wake()) hint(t.desk.unlocked);
+    if (!pressed) return;
+    pressed = false;
+    if (!asleep) {
+      player.release();
+      return;
+    }
+    // a phone lets the page sound only when the finger is lifted: the first note comes then, and the key says so
+    player.turn(true);
+    player.blip(0.9);
+    if (player.engine) hint(t.desk.unlocked);
   });
   for (const n of ['pointercancel', 'lostpointercapture', 'blur', 'keyup'])
     hold.addEventListener(n, () => {
-      player.release();
+      if (pressed) player.release();
+      pressed = false;
     });
   hold.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -75,7 +88,13 @@ function holding(hold: HTMLButtonElement): void {
   hold.addEventListener('keydown', (e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
-    if (!e.repeat) player.hold();
+    if (e.repeat) return;
+    pressed = true;
+    player.hold();
+  });
+  // a screen reader presses the key without a pointer
+  hold.addEventListener('click', (e) => {
+    if (e.detail === 0 && !pressed) player.blip(0.9);
   });
   if (!('AudioContext' in window)) hold.title = t.desk.mute;
 }

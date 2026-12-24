@@ -33,7 +33,7 @@ interface Ink {
 }
 const PLATES = ['--dx', '--dy', '--px', '--py'];
 const inks = (el: HTMLElement): Ink[] =>
-  $$('.two, .reg-b, .sb', el).map((e) => ({
+  $$('.two, .reg-b, .sb, .photo .red', el).map((e) => ({
     el: e,
     key: e.closest('.btn, .cell, .mark, .pn') !== null,
     was: [],
@@ -114,6 +114,10 @@ export class Director {
   private walk = 0;
   /** Seconds under the sheet of the envelope. */
   private under = 0;
+  /** How far the camera may leave its place above the panel: there it waits for the case of the instrument. */
+  private body = -1;
+  /** How far the layers may part: the boards between them come last. */
+  private layers = 0;
   private readonly guide = new Guide();
   private readonly stamp = new Stamp();
   private mono = 0;
@@ -130,10 +134,16 @@ export class Director {
   private hung: string[] = [];
   /** From the bottom of the window to the line where the socket names stand. */
   private floor = 0;
+  /** The rows that stay on the screen: the lower edge of the one, the upper edge of the other. */
   private top = 0;
+  private bottom = 0;
   private dirty = true;
   private css = '';
   private moved = '';
+  /** The page is cut to one window, for the menu. Its height and where it begins are known from the measuring. */
+  private cropped = false;
+  private long = 0;
+  private head = 0;
   private view = '';
   private laid = '';
   private still = 0;
@@ -141,6 +151,7 @@ export class Director {
   /** The height of the window as the camera takes it, a little behind the real one. */
   private high = 0;
   private softened = 0;
+  private readonly trial = { time: 0, frames: 0, late: 0 };
   private cutTo: ShotName | null = null;
 
   constructor(private readonly draw: Drawings) {
@@ -161,7 +172,7 @@ export class Director {
     d1.subscribe(() => {
       const c = cents(d1.panel);
       // only on the way down: a knob that leaves zero draws no rings
-      if (c < this.stood) this.turnedAt = performance.now();
+      if (c < this.stood && (d1.hand || this.scene === 'zero')) this.turnedAt = performance.now();
       this.stood = c;
       this.touch();
     });
@@ -177,6 +188,8 @@ export class Director {
     const page = $('main');
     if (this.foot) page?.style.setProperty('--foot', `${this.foot.offsetHeight}px`);
     this.end = Math.max(0, document.body.offsetHeight - this.vh);
+    this.head = page?.offsetTop ?? 0;
+    this.long = page?.offsetHeight ?? 0;
     // offsets, because they do not notice that the menu has carried the sheet away
     this.parts = $$('[data-shot]').map((el, i) => {
       // some sections lie under their neighbours for a screen; the camera counts without the overlap
@@ -198,8 +211,9 @@ export class Director {
       const room = parseFloat(getComputedStyle(names).getPropertyValue('--room'));
       const rows = [$('.back .band'), $('.desk')].map((el) => el?.offsetHeight ?? 0);
       this.floor = rows.reduce((a, b) => a + b, room);
-      this.top = $('.bar')?.offsetHeight ?? 0;
     }
+    this.top = $('.bar')?.offsetHeight ?? 0;
+    this.bottom = this.vh - ($('.desk')?.offsetHeight ?? 0);
     this.stage?.resize();
     this.css = this.laid = '';
     this.hung = [];
@@ -445,6 +459,8 @@ export class Director {
     if (at.a.name === 'apart')
       apart = smooth(at.local / 0.5) * (1 - smooth((at.local - 0.86) / 0.14));
     if (quiet) apart = Number(name === 'apart');
+    const coming = this.arrive(stage, hero && !at.k, dt, quiet);
+    apart *= smooth(this.layers);
     if (this.parts.length === 1 && name !== 'lost' && name !== 'specs' && this.end)
       shot.az += (this.eased / this.end) * 16;
     if (at.a.name === 'apart') {
@@ -475,6 +491,7 @@ export class Director {
     if (row && !quiet) this.along(shot, at, row, dt);
     if (at.a.name === 'zero' && !tall.matches && !quiet) this.nears(shot, at.local);
     if (tall.matches && !quiet) this.walks(shot, at, k);
+    if (this.body < 1) Object.assign(shot, mix(hero ? a : take('hero'), shot, smooth(this.body)));
     const c = cents(d1.panel);
     const stamping = this.stamp.step(dt, d1.now, d1.steps[d1.now] ?? false, d1.running, row, c);
     const v = this.moment.view;
@@ -511,7 +528,7 @@ export class Director {
     const settling = this.overlay(stage, f, name, dt);
     if (name === 'back') this.leads(stage);
     if (quiet && this.cutTo !== name) this.fade(name);
-    const awake = busy || turning || settling || stamping;
+    const awake = busy || turning || settling || stamping || coming;
     const sharpening = stage.settle(awake, dt);
     // under the sheet of the envelope there is nothing to see
     this.under = this.parts.some((q) => q.on && q.name === 'envelope') ? this.under + dt : 0;
@@ -525,6 +542,17 @@ export class Director {
     this.dirty = false;
     this.pace(stage, dt, now);
     return awake || sharpening || rolling;
+  }
+
+  /** The parts that were left for later are on their way, or there. True while the picture makes room for them. */
+  private arrive(stage: Stage, above: boolean, dt: number, quiet: boolean): boolean {
+    const [whole, full] = [Number(stage.whole), Number(stage.full)];
+    // from above nobody can see the case come
+    if (this.body < 0 || above || quiet) this.body = whole;
+    if (quiet) this.layers = full;
+    this.body = Math.min(whole, this.body + dt / 0.7);
+    this.layers = Math.min(full, this.layers + dt / 0.6);
+    return this.body !== whole || this.layers !== full;
   }
 
   /** A phone shows less at a time, so there the camera walks: no two stops of the scroll are alike. */
@@ -622,9 +650,15 @@ export class Director {
       : '';
     if (go === this.moved) return;
     this.moved = go;
-    // a sheet has one screen on it: what lies below must not slide into the gap
+    // a sheet has one screen on it: what lies above and below must not slide into the gap
     for (const p of this.parts) p.el.style.visibility = go && !seen.includes(p) ? 'hidden' : '';
-    if (this.foot) this.foot.style.visibility = go ? 'hidden' : '';
+    const page = $('main');
+    if (page && Boolean(go) !== this.cropped) {
+      this.cropped = Boolean(go);
+      const above = Math.max(0, y - this.head);
+      const below = Math.max(0, this.long - above - this.vh);
+      page.style.clipPath = go ? `inset(${above}px 0 ${below}px)` : '';
+    }
     for (const el of this.sheets) el.style.transform = go;
   }
 
@@ -666,8 +700,11 @@ export class Director {
   }
 
   private lay(stage: Stage): void {
+    const all: { el: HTMLElement; x: number; y: number }[] = [];
     const put = (el: HTMLElement | undefined, x: number, y: number, w: number, h: number): void => {
       if (!el) return;
+      all.push({ el, x, y });
+      el.style.visibility = '';
       el.style.width = `${w.toFixed(1)}px`;
       el.style.height = `${h.toFixed(1)}px`;
       el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
@@ -691,11 +728,35 @@ export class Director {
       const e = stage.spot(s.x, s.z, 0.00725, 0.004);
       put(this.keys[i], e.x, e.y, upright ? size : along, upright ? along : size);
     });
+    this.cover(all);
+  }
+
+  /** What lies under a sheet, under one of the two rows or outside the window cannot be pressed, nor be reached by Tab. */
+  private cover(all: { el: HTMLElement; x: number; y: number }[]): void {
+    const free = all.map(({ el, x, y }) => {
+      if (x < 4 || x > this.vw - 4 || y < this.top + 6 || y > this.bottom - 6) return false;
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (el.contains(hit) || this.panel?.contains(hit) === true);
+    });
+    all.forEach(({ el }, i) => {
+      if (!free[i]) el.style.visibility = 'hidden';
+    });
   }
 
   /** Gives up sharpness before it gives up frames, at most once in two seconds; at once when frames crawl. */
   private pace(stage: Stage, dt: number, now: number): void {
     const crawls = dt > 0.08;
+    // the first two seconds find out what this machine can draw in motion; at rest the picture is always whole
+    if (this.trial.time < 2 && !crawls) {
+      const t = this.trial;
+      t.time += dt;
+      t.frames++;
+      if (dt > 0.019) t.late++;
+      if (t.frames < 20) return;
+      if (t.late > 2) stage.soften(false);
+      t.frames = t.late = 0;
+      return;
+    }
     this.slow = dt > 0.022 ? this.slow + (crawls ? 5 : 1) : Math.max(0, this.slow - 0.4);
     if (this.slow < 14 || now - this.softened < (crawls ? 300 : 2000)) return;
     stage.soften(crawls);

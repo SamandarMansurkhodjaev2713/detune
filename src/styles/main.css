@@ -35,6 +35,8 @@
   box-sizing: border-box;
 }
 html {
+  /* what the keyboard comes to is never left under the two rows */
+  scroll-padding: calc(var(--bar) + 14px) 0 calc(var(--desk) + 14px);
   background: var(--paper);
   color: var(--ink);
   font:
@@ -313,7 +315,7 @@ h2.two {
 html:not(.js) .sound-key {
   display: none;
 }
-/* the page stands still under a menu and at zero */
+/* the page waits under the open menu */
 .fixed {
   overflow: hidden;
   scrollbar-gutter: stable;
@@ -641,19 +643,67 @@ html:not(.js) .still,
   inset: 0 0 auto;
   height: 100svh;
   overflow: clip;
+  pointer-events: none;
+}
+/* the scene takes its place in the same frame, and this one fades from over it */
+.gl .draft:not(.far) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.22s,
+    visibility 0s 0.22s;
+}
+/* the instrument photographed from above, a picture for each plate: 420 by 215 mm, a little below the middle */
+.photo {
+  position: absolute;
+  left: calc(50% + (var(--x) + var(--off, 0)) * var(--m));
+  top: calc(50% + (var(--z) + 0.0075) * var(--m));
+  width: calc(var(--wide, 0.42) * var(--m));
+  height: calc(0.215 * var(--m));
+  margin-left: calc(var(--wide, 0.42) * var(--m) / -2);
+  margin-top: calc(0.1075 * var(--m) * -1);
+  overflow: clip;
+}
+.photo > div {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.photo .red {
+  mix-blend-mode: multiply;
+  transform: translate(var(--px), var(--py));
+}
+.tuning:not(.inked) .photo .red {
   visibility: hidden;
 }
-.tuning .draft,
-.nogl .draft,
-html:not(.js) .draft {
-  visibility: visible;
+@media (max-aspect-ratio: 4/5) {
+  /* the same height of the panel, cut close to the big knob: 190 mm wide */
+  .photo {
+    --off: -0.02;
+    --wide: 0.19;
+  }
 }
-.tuning .draft {
-  animation: lay 0.46s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+/* the roller: its sleeve comes from the left, and the picture under it stands still */
+.tuning .photo {
+  animation: sleeve 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) 0.1s backwards;
 }
-@keyframes lay {
+.tuning .photo > div {
+  animation: under 0.5s cubic-bezier(0.4, 0.1, 0.3, 1) 0.1s backwards;
+}
+@keyframes sleeve {
   from {
-    clip-path: inset(0 100% 0 0);
+    transform: translateX(-100%);
+  }
+}
+@keyframes under {
+  from {
+    transform: translateX(100%);
   }
 }
 .draft svg {
@@ -663,14 +713,15 @@ html:not(.js) .draft {
   width: calc(0.42 * var(--m));
   transform: translate(-50%, -50%);
 }
-/* until the scene has loaded a red pointer looks for the pitch around the black one */
+/* until the red plate comes a red pointer looks for the pitch around the black one */
 .hunt {
   display: none;
   stroke: #ff3b1f;
   transform-origin: -20px -18px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.tuning, .js:not(.gl, .nogl)) .hunt {
+  .tuning:not(.inked) .hunt,
+  .js:not(.gl, .nogl) .far .hunt {
     display: inline;
     animation: hunt 0.54s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   }
@@ -862,6 +913,20 @@ html:not(.nogl) .ctl output {
   top: 14%;
   font-size: 19px;
 }
+/* the wheel has been lent to this knob */
+.panel.live .ctl[data-armed] {
+  cursor: ns-resize;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 5px var(--ink);
+}
+.panel.live .ctl[data-armed] output {
+  opacity: 1;
+}
+.panel.live .ctl[data-armed] output::after {
+  content: ', ' attr(data-say);
+  font-weight: 500;
+}
 .nogl .panel {
   position: relative;
   visibility: visible;
@@ -999,6 +1064,7 @@ html:not(.nogl) .ctl output {
   gap: 4px 28px;
 }
 .fader {
+  cursor: pointer;
   display: grid;
   grid-template-columns: 1fr auto;
   font-weight: 650;
@@ -1406,11 +1472,11 @@ html:not(.gl) .wires li::before {
   gap: 12px;
 }
 /* the name over the moment of zero, see ui/tuned.ts */
+/* a press on it ends the moment: the keys of the page are under it, out of sight. The wheel goes through */
 .tuned {
   position: fixed;
   z-index: 30;
   inset: 0;
-  pointer-events: none;
   overflow: clip;
 }
 .tuned .landing .two::after {
@@ -1689,6 +1755,52 @@ html:not(.parted) .menu a {
   border-right: var(--rule);
   pointer-events: auto;
 }
+/* the row of the sound belongs to the instrument, and the list beside it stays free to its last line */
+@media (min-aspect-ratio: 4/5) and (min-width: 761px) {
+  .p-sound .desk {
+    left: calc(54% - 2px);
+    border-left: var(--rule);
+    padding-left: 20px;
+  }
+  .p-sound .sheet .col {
+    padding-bottom: 5vh;
+  }
+  .p-sound .hold {
+    min-width: 0;
+  }
+  .p-sound :is(.r-b, .hold .wide-only) {
+    display: none;
+  }
+  .p-sound .hold .tall-only {
+    display: revert;
+  }
+  .p-sound .read {
+    padding: 0 8px;
+    justify-content: center;
+  }
+  .p-sound .r-c {
+    font-size: clamp(19px, 1.7vw, 30px);
+  }
+  .p-sound .pull {
+    flex: 1.2;
+    width: auto;
+    min-width: 0;
+    padding: 0 20px;
+  }
+}
+/* on a phone every sound of the list has its own key, and the row would only lie over the list */
+@media (max-aspect-ratio: 4/5), (max-width: 760px) {
+  .p-sound {
+    --desk: 0px;
+  }
+  .p-sound :is(.desk, .keys) {
+    display: none;
+  }
+}
+/* nothing to play here, so the row of the sound is not on these pages */
+:is(.p-order, .p-specs, .p-lost) {
+  --desk: 0px;
+}
 .sheet h1 {
   font-size: clamp(38px, 5vw, 86px);
 }
@@ -1809,35 +1921,60 @@ form label {
 legend {
   margin-bottom: 8px;
 }
+:is(.pair, .mail) label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 40px;
+  padding-bottom: 6px;
+  cursor: pointer;
+}
 .opt {
   display: grid;
   grid-template-columns: 22px 1fr;
   gap: 12px;
   align-items: start;
+  position: relative;
+  min-height: 48px;
   padding: 11px 0;
   font-weight: 400 !important;
   cursor: pointer;
 }
-/* a hole in the black plate and the red dot that should have filled it */
+.opt > span {
+  grid-column: 2;
+}
+/* a hole in the black plate and the red dot that should have filled it; the whole line is the button */
 .opt input {
   -webkit-appearance: none;
   appearance: none;
-  position: relative;
-  width: 24px;
-  height: 24px;
-  margin: 1px 0 0;
-  border: var(--rule);
-  border-radius: 50%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
   cursor: pointer;
 }
-.opt input[type='checkbox'] {
+.opt input::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 24px;
+  height: 24px;
+  border: var(--rule);
+  border-radius: 50%;
+}
+.opt input[type='checkbox']::after {
   border-radius: 5px;
 }
 .opt input::before {
   content: '';
   position: absolute;
-  inset: 3px;
-  border-radius: inherit;
+  left: 5px;
+  top: 17px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: var(--red);
   mix-blend-mode: multiply;
   transform: translate(-16px, 0) scale(0.4);
@@ -1856,7 +1993,7 @@ legend {
     transform 0.26s var(--snap),
     opacity 0.08s;
 }
-.opt:active input {
+.opt:active input::after {
   background: rgb(19 19 20 / 0.14);
 }
 .opt input:disabled {

@@ -28,6 +28,23 @@ export function tongue(director: Director): void {
   // written relative to the first address, it would be asked for in the wrong folder after the change
   const icon = $<HTMLLinkElement>('link[rel=icon]');
   if (icon) icon.setAttribute('href', icon.href);
+  // so are the pictures of the styles that came inside the page: the same sheet as a file knows its own folder
+  const inside = $<HTMLStyleElement>('style[data-from]');
+  let sheet: Promise<unknown> | undefined;
+  const outside = (): Promise<unknown> =>
+    (sheet ??= inside
+      ? new Promise((done, fail) => {
+          const file = document.createElement('link');
+          file.rel = 'stylesheet';
+          file.href = new URL(inside.dataset.from ?? '', document.baseURI).href;
+          file.onload = () => {
+            inside.remove();
+            done(0);
+          };
+          file.onerror = fail;
+          inside.before(file);
+        })
+      : Promise.resolve());
   const known = new Map<string, Promise<Document>>();
   const fetched = (url: string): Promise<Document> => {
     const have = known.get(url);
@@ -43,6 +60,7 @@ export function tongue(director: Director): void {
   const ahead = (): void => {
     fetched(link.href).catch(() => undefined);
     void document.fonts.load('700 17px Anybody', 'Ж').catch(() => []);
+    outside().catch(() => undefined);
   };
   for (const n of ['pointerenter', 'focus', 'touchstart'])
     link.addEventListener(n, ahead, { once: true, passive: true });
@@ -55,7 +73,7 @@ export function tongue(director: Director): void {
     if (busy) return;
     busy = true;
     try {
-      const doc = await fetched(url);
+      const [doc] = await Promise.all([fetched(url), outside()]);
       // an owner reads about their own copy in the other language too
       claim(doc, doc.documentElement.lang === 'ru' ? ru : en);
       if (push) history.pushState(null, '', url + location.hash);

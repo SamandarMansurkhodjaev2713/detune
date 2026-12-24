@@ -10,6 +10,18 @@ const short = (text: string, keep: number): string => {
   return `${all.slice(0, keep).join(' ')}<span class="wide-only"> ${all.slice(keep).join(' ')}</span>`;
 };
 
+/**
+ * The first screen before the scene is there: the instrument photographed by scripts/poster.mjs, one picture
+ * for each plate. They lie exactly where the model will be, so the change is not seen.
+ */
+const photo = (root: string): string =>
+  `<div class="photo"><div>${['black', 'red']
+    .map(
+      (ink) =>
+        `<picture><source media="(max-aspect-ratio: 4/5)" srcset="${root}stills/hero-tall-${ink}.webp"><img class="${ink}" src="${root}stills/hero-${ink}.webp" alt="" fetchpriority="${ink === 'black' ? 'high' : 'auto'}" decoding="async"></picture>`,
+    )
+    .join('')}</div></div>`;
+
 /** Letters of very different widths, the way one word is squeezed and stretched by a detuned press. */
 const WORD = [62, 74, 100, 150, 122, 80];
 
@@ -19,14 +31,14 @@ export function home(c: Ctx): string {
   return `<main id="main">
 <section class="hero" data-shot="hero"><div class="stand">
 <div class="grating" aria-hidden="true"></div>
-${draft()}
+${draft(undefined, photo(c.root))}
 <h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
 <div class="under"><p class="lead" data-own="lead">${t.hero.lead}</p><p class="more" data-own="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
 </div></section>
 
 <section class="play" data-shot="play">
 ${panel(c)}
-<div class="pin"><div class="card"><h2>${two(t.play.title)}</h2><p>${t.play.body}</p><p class="wide-only">${t.play.keys} ${t.play.drag}</p></div>${still(c, 'play', t.play.still)}</div>
+<div class="pin"><div class="card"><h2>${two(t.play.title)}</h2><p>${t.play.body}</p><p class="wide-only">${t.play.keys} ${t.play.drag} ${t.play.wheel}</p></div>${still(c, 'play', t.play.still)}</div>
 </section>
 
 <section class="filter" data-shot="filter"><div class="pin"><div class="side">

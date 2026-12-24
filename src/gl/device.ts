@@ -43,11 +43,6 @@ import {
 } from './materials';
 import { model, type Piece } from './model';
 
-export interface Maps {
-  print: Texture;
-  aoPanel: Texture;
-  aoBoard: Texture;
-}
 const WAVE_POINTS = 256;
 const BOARD_Y = 0.017;
 const TOP_AO = 'step(.6,vUp.y)';
@@ -79,31 +74,47 @@ export class Device {
   private readonly boardShade = { value: 1 };
   private readonly signals: { map: DataTexture; on: { value: number } }[] = [];
   private readonly junk: (BufferGeometry | Material | Texture)[] = [];
+  private kit: Record<string, Material> = {};
+  private readonly inside = { value: null as Texture | null };
   /** Where the big knob stands, for the light on its cap. */
   private readonly axis = new Vector2();
   private side: Side | null = null;
   private own: Mesh | null = null;
   private readonly woodTo = [new Color(), new Color()];
 
-  async load(url: string, maps: Maps): Promise<void> {
+  async load(url: string, print: Texture, aoPanel: Texture): Promise<void> {
     const parts = await model(url);
-    this.assemble(parts, maps);
+    this.kit = this.materials(print, aoPanel);
+    this.assemble(parts);
     this.dress('walnut', true);
     this.pose(0);
   }
 
-  private assemble(parts: Map<string, Piece[]>, maps: Maps): void {
-    const kit = this.materials(maps);
-    const make = (part: string, swap: Record<string, Material> = {}): Group => {
-      const g = new Group();
-      for (const { geometry, name } of parts.get(part) ?? []) {
-        const m = new Mesh(geometry, swap[name] ?? kit[name]);
-        m.castShadow = m.receiveShadow = true;
-        g.add(m);
-        this.junk.push(geometry);
-      }
-      return g;
-    };
+  /** The case. From above it cannot be seen, so it comes after the first picture. */
+  async box(url: string): Promise<Group> {
+    const tray = this.make(await model(url), 'tray');
+    tray.add(this.labels());
+    return tray;
+  }
+
+  private make(
+    parts: Map<string, Piece[]>,
+    part: string,
+    swap: Record<string, Material> = {},
+  ): Group {
+    const g = new Group();
+    for (const { geometry, name } of parts.get(part) ?? []) {
+      const m = new Mesh(geometry, swap[name] ?? this.kit[name]);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      this.junk.push(geometry);
+    }
+    return g;
+  }
+
+  private assemble(parts: Map<string, Piece[]>): void {
+    const make = (part: string, swap: Record<string, Material> = {}): Group =>
+      this.make(parts, part, swap);
     for (const s of SPOTS) {
       const k = make(s.r > 0.02 ? 'dial' : 'knob');
       k.position.set(s.x, FACE, s.z);
@@ -131,6 +142,15 @@ export class Device {
       this.junk.push(material);
     });
     this.panel.add(make('panel'));
+    this.cheeks.push(make('cheek'), make('cheek'));
+    if (this.cheeks[1]) this.cheeks[1].rotation.y = Math.PI;
+    this.root.add(this.tops, this.buttons, this.panel, ...this.cheeks);
+  }
+
+  /** The two boards, seen only when the instrument is taken apart. */
+  async layers(url: string, ao: Texture): Promise<Group[]> {
+    const parts = await model(url);
+    this.inside.value = ao;
     for (const red of [false, true]) {
       const map = new DataTexture(
         new Float32Array(WAVE_POINTS),
@@ -160,13 +180,13 @@ export class Device {
         key: 'pcb',
         color: red ? '#b3260f' : '#1c1f22',
         roughness: 0.4,
-        uniforms: { uAo: tex(maps.aoBoard), uShade: this.boardShade },
+        uniforms: { uAo: this.inside, uShade: this.boardShade },
         head: 'uniform sampler2D uAo;uniform float uShade;',
         rough: 'roughnessFactor+=(fbm(vL*140.)-.5)*.2;',
         shade: `ao=mix(1.,${FROM_ABOVE(0.32, 0.16)},${TOP_AO}*uShade);`,
       });
       this.junk.push(copper, pcb, map);
-      const board = make('board', { gold: copper, pcb });
+      const board = this.make(parts, 'board', { gold: copper, pcb });
       const line = red
         ? 'DETUNE D-1, voice B, rev 3. Same board as A, late on purpose'
         : 'DETUNE D-1, voice A, rev 3';
@@ -176,14 +196,10 @@ export class Device {
       board.add(silk);
       this.boards.push(board);
     }
-    const tray = make('tray');
-    tray.add(this.labels());
-    this.cheeks.push(make('cheek'), make('cheek'));
-    if (this.cheeks[1]) this.cheeks[1].rotation.y = Math.PI;
-    this.root.add(this.tops, this.buttons, this.panel, ...this.boards, tray, ...this.cheeks);
+    return this.boards;
   }
 
-  private materials(maps: Maps): Record<string, Material> {
+  private materials(print: Texture, aoPanel: Texture): Record<string, Material> {
     const plain = (color: string, roughness: number, metalness = 0): MeshStandardMaterial =>
       new MeshStandardMaterial({ color, roughness, metalness });
     const knobShade = 'ao=mix(.4,1.,smoothstep(0.,.0085,vL.y));';
@@ -193,8 +209,8 @@ export class Device {
         color: '#e9e8e4',
         roughness: 0.5,
         uniforms: {
-          uAo: tex(maps.aoPanel),
-          uPrint: tex(maps.print),
+          uAo: tex(aoPanel),
+          uPrint: tex(print),
           uInkC: { value: colour(INK) },
           uRedC: { value: colour(RED) },
           uShade: this.boardShade,

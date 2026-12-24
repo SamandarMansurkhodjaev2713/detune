@@ -4,6 +4,8 @@ import { d1 } from '../state/instrument';
 import { SPOTS } from '../state/layout';
 import { type Knob, KNOBS, START, STOPS } from '../state/params';
 import { $, $$, t } from './dom';
+import { ear } from './ear';
+import { wheel } from './wheel';
 import { valueText } from './values';
 
 const isKnob = (s: string | undefined): s is Knob => KNOBS.includes(s as Knob);
@@ -19,6 +21,7 @@ export function controls(): void {
     const i = Number(b.dataset.step);
     b.addEventListener('click', () => {
       d1.press(i);
+      if (d1.steps[i]) player.step(i);
     });
     // the drawn key goes down under the finger, not after it
     b.addEventListener('pointerdown', () => {
@@ -34,10 +37,11 @@ export function controls(): void {
   }
   for (const r of $$<HTMLInputElement>('[data-knob]')) {
     const id = r.dataset.knob;
-    if (isKnob(id))
-      r.addEventListener('input', () => {
-        d1.turn(id, r.valueAsNumber / 100);
-      });
+    if (!isKnob(id)) continue;
+    r.addEventListener('input', () => {
+      d1.turn(id, r.valueAsNumber / 100);
+    });
+    ear(r);
   }
   d1.subscribe(show);
   show();
@@ -84,7 +88,6 @@ function knob(el: HTMLElement, id: Knob): void {
   const big = id === 'detune';
   let last: { x: number; y: number; a: number } | null = null;
   let raw = 0;
-  let wait = 0;
   const angleAt = (e: PointerEvent): number => {
     const b = el.getBoundingClientRect();
     const y = e.clientY - b.top - b.height / 2;
@@ -97,17 +100,9 @@ function knob(el: HTMLElement, id: Knob): void {
     el.dataset.held = '';
     last = { x: e.clientX, y: e.clientY, a: angleAt(e) };
     raw = d1.panel[id];
-    if (!big || d1.running || player.patch) return;
-    // a finger may be about to scroll, so the note waits a moment to see which it is
-    // the page is silent until the visitor asks for sound; the switch shows where it is
-    if (!player.wish) document.dispatchEvent(new Event('ask'));
-    if (!player.awake) return;
-    if (e.pointerType === 'mouse') player.hold();
-    else
-      wait = window.setTimeout(() => {
-        player.hold();
-      }, 110);
   });
+  ear(el);
+  wheel(el, id);
   el.addEventListener('pointermove', (e) => {
     if (!last) return;
     const a = angleAt(e);
@@ -129,9 +124,6 @@ function knob(el: HTMLElement, id: Knob): void {
     if (!last) return;
     last = null;
     delete el.dataset.held;
-    clearTimeout(wait);
-    if (!big) return;
-    player.release();
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);

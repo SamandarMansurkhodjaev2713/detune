@@ -1,10 +1,10 @@
 import { Director } from './motion/director';
 import { jumps } from './motion/jump';
-import { calm, loop, tall } from './motion/loop';
+import { calm, loop } from './motion/loop';
+import { scene } from './scene';
 import { d1 } from './state/instrument';
 import { controls } from './ui/controls';
 import { desk } from './ui/desk';
-import { $ } from './ui/dom';
 import { Drawings } from './ui/drawings';
 import { echo } from './ui/echo';
 import { intro, settle } from './ui/intro';
@@ -19,6 +19,7 @@ import { word } from './ui/word';
 import { zero } from './ui/zero';
 import type { Stage } from './gl/stage';
 import { player } from './audio/player';
+import { warm } from './audio/made';
 import { touches } from './audio/touch';
 
 declare global {
@@ -79,37 +80,22 @@ loop.add(() => {
   return d1.running;
 });
 
-const canvas = $<HTMLCanvasElement>('#stage');
 // taken once: the address of the page changes together with its language
 const base = new URL(root.dataset.root || './', document.baseURI).href;
-/** The model comes after the first picture and the text; without WebGL the page has its own pictures. */
-async function model(): Promise<void> {
-  if (!canvas || !document.createElement('canvas').getContext('webgl2'))
-    throw new Error('no webgl');
-  const { Stage } = await import('./gl/stage');
-  const s = new Stage(canvas, tall.matches);
-  await s.load(base, chosenSide());
-  s.device.mark(badge());
-  stage = s;
-  director.stage = s;
-  director.measure();
-  requestAnimationFrame(() => {
-    root.classList.add('gl');
-    opening.ready();
-  });
-  canvas.addEventListener('webglcontextlost', () => {
-    director.stage = null;
-    root.classList.replace('gl', 'nogl');
-  });
-}
+/** Not during the opening and not during a frame: on a slow machine the noise takes a tenth of a second. */
+const spare = (): void => {
+  if ('requestIdleCallback' in window) requestIdleCallback(() => warm(), { timeout: 3000 });
+  else setTimeout(warm, 600);
+};
 const start = async (): Promise<void> => {
   // the scene takes the main thread, and the sheet is still being printed over the last page
   await window.landed?.catch(() => undefined);
-  await model().catch(() => {
-    root.classList.add('nogl');
-    director.measure();
-    opening.ready();
+  await scene(director, base, opening, (s) => {
+    stage = s;
+    s.device.dress(chosenSide(), true);
+    s.device.mark(badge());
   });
 };
+void opening.over.then(spare);
 if (document.readyState === 'complete') setTimeout(() => void start(), 60);
 else addEventListener('load', () => setTimeout(() => void start(), 60));

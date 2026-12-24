@@ -8,7 +8,9 @@ const EDGE = 16;
  * The name over the moment of zero. DETUNE stands where the first screen has it, its plates come together,
  * and when the two voices sound as one the DE leaves: what is left is TUNE, from wall to wall.
  */
-export function tunedWord(there: boolean): { open: () => void; shut: (ms: number) => void } | null {
+export function tunedWord(
+  there: boolean,
+): { open: () => void; shut: (ms: number, there: boolean) => void } | null {
   const word = $('.hero .word');
   if (!word) return null;
   const box = document.createElement('div');
@@ -96,8 +98,10 @@ export function tunedWord(there: boolean): { open: () => void; shut: (ms: number
           { duration: 760, delay: at * 1000, easing: 'ease-out' },
         );
     },
-    shut: (ms) => {
-      if (up > 1)
+    // `there` when the page still stands where the word was taken from; otherwise it only fades
+    shut: (ms, there) => {
+      box.style.pointerEvents = 'none';
+      if (there && up > 1)
         copy.animate(lift.reverse(), {
           duration: ms * 0.7,
           easing: 'cubic-bezier(0.45,0,0.1,1)',
