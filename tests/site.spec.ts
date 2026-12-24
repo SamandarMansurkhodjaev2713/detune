@@ -289,6 +289,7 @@ test('the sound is asked for, remembered and switched off with one press', async
 });
 
 test('keys, sequencer and piano keys play', async ({ page }) => {
+  await light(page);
   await page.goto('./');
   await ready(page);
   // the row of keys comes out from under the bottom of the window with the next picture

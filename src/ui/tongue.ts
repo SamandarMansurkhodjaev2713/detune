@@ -38,8 +38,11 @@ export function tongue(director: Director): void {
           file.rel = 'stylesheet';
           file.href = new URL(inside.dataset.from ?? '', document.baseURI).href;
           file.onload = () => {
-            inside.remove();
-            done(0);
+            // its letters are the same files, but not a frame may pass without them
+            void Promise.allSettled([...document.fonts].map((f) => f.load())).then(() => {
+              inside.remove();
+              done(0);
+            });
           };
           file.onerror = fail;
           inside.before(file);
