@@ -300,10 +300,11 @@ test('the last screen: the top row and the knob work, and there is a way out', a
   await expect(page.locator('#menu')).toBeHidden();
   await expect(word).toHaveCount(0);
   await expect(page.locator('main')).toHaveCSS('opacity', '1');
-  // and once more, straight to the order
+  // and once more, straight to the order, by the red key that stands beside the way back
   await page.locator('.to0').click();
   await expect(word).toHaveCount(1);
-  await page.locator('.bar .btn.go').click();
+  await expect.poll(() => touched(page, '.ways .btn.go')).toBe('itself');
+  await page.locator('.ways .btn.go').click();
   await expect(page).toHaveURL(/order\/$/);
 });
 
@@ -342,6 +343,58 @@ test('no address breaks while the language changes, on any page', async ({ page 
   );
   await page.waitForTimeout(500);
   expect(lost).toEqual([]);
+});
+
+test('whatever can be pressed is never under something else, on any page', async ({ page }) => {
+  await light(page);
+  const covered: string[] = [];
+  for (const [path, stops] of [
+    ['./', 7],
+    ['sound/', 3],
+    ['specs/', 3],
+    ['order/', 3],
+  ] as const) {
+    await page.goto(path);
+    await ready(page);
+    for (let i = 0; i < stops; i++) {
+      await page.evaluate(
+        (part) =>
+          scrollTo({
+            top: (document.documentElement.scrollHeight - innerHeight) * part,
+            behavior: 'instant',
+          }),
+        i / (stops - 1),
+      );
+      const under = (): Promise<string[]> =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('a[href], button, summary, input, select')].flatMap((e) => {
+            const r = e.getBoundingClientRect();
+            const look = getComputedStyle(e);
+            const x = r.x + r.width / 2;
+            const y = r.y + r.height / 2;
+            if (r.width < 2 || look.visibility === 'hidden' || look.pointerEvents === 'none')
+              return [];
+            if (x < 3 || y < 3 || x > innerWidth - 3 || y > innerHeight - 3) return [];
+            if (e.closest('[inert], [aria-hidden=true]') || !e.checkVisibility()) return [];
+            const top = document.elementFromPoint(x, y);
+            // the page slides under the top row, as pages do
+            if (top?.closest('.bar') && e.closest('main')) return [];
+            if (top && (e.contains(top) || top.contains(e) || top.closest('label')?.contains(e)))
+              return [];
+            const name = (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 24);
+            return [`${name} under ${top?.className.toString() ?? 'nothing'}`];
+          }),
+        );
+      // the camera comes to rest first, and here that takes its time
+      let left = await under();
+      for (let n = 0; n < 12 && left.length; n++) {
+        await page.waitForTimeout(500);
+        left = await under();
+      }
+      covered.push(...left.map((u) => `${path} ${i + 1} of ${stops}: ${u}`));
+    }
+  }
+  expect(covered).toEqual([]);
 });
 
 test('at the end of the list no line stands half under the top row', async ({ page }) => {
@@ -598,13 +651,13 @@ test('languages', async ({ browser, page }) => {
   await expect(page.locator('h1')).toHaveText('Specs');
   await page.goForward();
   await expect(page.locator('h1')).toHaveText('Характеристики');
+  // a link that was sent opens what was sent, whatever the browser speaks
   const c = await browser.newContext({ locale: 'ru-RU' });
   const first = await c.newPage();
-  const root = new URL('../../', page.url()).href;
-  await first.goto(root);
-  await expect(first).toHaveURL(/\/ru\/$/);
-  await first.goto(root);
-  await expect(first).not.toHaveURL(/\/ru\/$/);
+  await first.goto(new URL('../../', page.url()).href);
+  await expect(first.locator('html')).toHaveAttribute('lang', 'en');
+  await first.waitForTimeout(400);
+  await expect(first).not.toHaveURL(/\/ru\//);
   await c.close();
 });
 
@@ -612,8 +665,12 @@ for (const [w, h, path] of [
   [1440, 780, './'],
   [1440, 780, 'ru/'],
   [1200, 550, 'ru/'],
+  // a laptop with the page enlarged to 150 %
+  [1008, 553, 'ru/'],
+  [960, 520, './'],
   [844, 390, 'ru/'],
   [768, 1024, 'ru/'],
+  [768, 1024, './'],
   [390, 664, './'],
   [390, 844, 'ru/'],
   [360, 740, 'ru/'],
@@ -788,3 +845,144 @@ for (const path of ['./', 'sound/', 'specs/', 'order/', 'ru/', 'ru/order/'])
       }
     expect(errors).toEqual([]);
   });
+
+test('the name is on the page before any typeface has come, and its letters differ in every browser', async ({
+  page,
+}) => {
+  await page.addInitScript(() => sessionStorage.setItem('d1-intro', '1'));
+  await page.route(/\.woff2|\.webp|\.glb/, () => undefined);
+  await page.goto('./', { waitUntil: 'commit' });
+  // the text is set in a face of the system that takes the same room
+  await expect(page.locator('.lead')).toBeVisible();
+  const letters = await page.locator('.word .k path').evaluateAll((all) =>
+    all.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, wide: r.width, high: r.height };
+    }),
+  );
+  expect(letters).toHaveLength(6);
+  const [d, , , u] = letters;
+  if (!d || !u) throw new Error('no letters');
+  expect(u.wide / d.wide).toBeGreaterThan(1.8);
+  letters.forEach((l, i) => {
+    expect(l.high).toBeGreaterThan(40);
+    const next = letters[i + 1];
+    if (next) expect(next.left - l.right).toBeGreaterThan(l.high * 0.04);
+  });
+  const inside = await page.evaluate(() => innerWidth);
+  const e = letters[5];
+  if (e) expect(Math.abs(d.left - (inside - e.right))).toBeLessThan(4);
+});
+
+test('the first screen of a phone says what this is', async ({ page }) => {
+  await light(page);
+  for (const [w, h] of [
+    [390, 844],
+    [320, 640],
+  ] as const)
+    for (const path of ['./', 'ru/']) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(path);
+      await ready(page);
+      const kind = page.locator('.under .kind');
+      await expect(kind).toBeVisible();
+      await expect(kind).toHaveText(/synthesiser|синтезатор/);
+    }
+});
+
+test('a link to any page brings a picture and its words', async ({ request }) => {
+  for (const path of [
+    '',
+    'sound/',
+    'specs/',
+    'order/',
+    'ru/',
+    'ru/sound/',
+    'ru/order/',
+    '404.html',
+  ]) {
+    const html = await (await request.get(path || './')).text();
+    const of = (name: string): string =>
+      new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`).exec(html)?.[1] ?? '';
+    expect(of('og:image')).toMatch(/^https:\/\/.*\/detune\/cover\.jpg$/);
+    expect(of('twitter:card')).toBe('summary_large_image');
+    expect(of('og:title').length).toBeGreaterThan(8);
+    expect(/[а-я]/i.test(of('og:description'))).toBe(path.startsWith('ru/'));
+  }
+  const picture = await request.get('cover.jpg');
+  expect(picture.headers()['content-type']).toContain('image/jpeg');
+  expect((await picture.body()).length).toBeLessThan(300_000);
+});
+
+test('a finger on the edge of a key presses the nearest one', async ({ page }) => {
+  await light(page);
+  await page.goto('./');
+  await ready(page);
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.8, behavior: 'instant' }));
+  const keys = page.locator('.panel [data-step]');
+  const read = (): Promise<{ n: number; x: number; y: number; w: number; h: number }[]> =>
+    keys.evaluateAll((all) =>
+      all
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map((el) => {
+          const { x, y, width: w, height: h } = el.getBoundingClientRect();
+          return { n: Number((el as HTMLElement).dataset.step), x, y, w, h };
+        }),
+    );
+  // the camera arrives a little later than the page, on a slow machine much later
+  let boxes = await read();
+  for (let was = ''; was !== JSON.stringify(boxes) || boxes.length < 2;) {
+    was = JSON.stringify(boxes);
+    await page.waitForTimeout(700);
+    boxes = await read();
+  }
+  const [a, b] = boxes;
+  if (!a || !b) throw new Error('two keys should be in the window');
+  if (!wide(page)) expect(Math.min(a.w, a.h)).toBeGreaterThanOrEqual(39.5);
+  const middle = (r: typeof a): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
+  const [p, q] = [middle(a), middle(b)];
+  // a little on the side of the first one, where the second may lie on top
+  const at = (k: number): [number, number] => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  const pressed = (n: number): Promise<string | null> =>
+    page.locator(`.panel [data-step="${n}"]`).getAttribute('aria-pressed');
+  const was = [await pressed(a.n), await pressed(b.n)];
+  await page.mouse.click(...at(0.46));
+  expect(await pressed(a.n)).not.toBe(was[0]);
+  expect(await pressed(b.n)).toBe(was[1]);
+  await page.mouse.click(...at(0.54));
+  expect(await pressed(b.n)).not.toBe(was[1]);
+});
+
+test('at rest only the sheet is drawn again, not the instrument that stands on it', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const w = window as unknown as { drawn: number };
+    w.drawn = 0;
+    gl.drawElements = gl.drawArrays = () => {
+      w.drawn++;
+    };
+  });
+  await page.goto('./');
+  await ready(page);
+  await page.waitForTimeout(1500);
+  const each = await page.evaluate(
+    () =>
+      new Promise<number[]>((done) => {
+        const w = window as unknown as { drawn: number };
+        const out: number[] = [];
+        let last = w.drawn;
+        const step = (): void => {
+          out.push(w.drawn - last);
+          last = w.drawn;
+          if (out.length < 30) requestAnimationFrame(step);
+          else done(out.slice(2));
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+  // the lines go on moving, and that takes two calls: the sheet and what is laid over it
+  expect(Math.max(...each)).toBeGreaterThan(0);
+  expect(Math.max(...each)).toBeLessThanOrEqual(3);
+});

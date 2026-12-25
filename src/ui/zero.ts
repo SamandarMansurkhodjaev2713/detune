@@ -22,7 +22,8 @@ const tremble = (ms: number): void => {
 /** When the visitor tunes the voices together the page has a moment of silence. */
 export function zero(director: Director): void {
   const done = $('.z-done');
-  const out = $<HTMLButtonElement>('.out');
+  const ways = $('.ways');
+  const out = $('.out');
   let was = cents(d1.panel);
   let timer = 0;
   let leaving = (): void => undefined;
@@ -104,14 +105,14 @@ export function zero(director: Director): void {
       )
         return;
       const at = e.target instanceof Element ? e.target : null;
-      // the sound may be asked for in the middle of it
-      if (at?.closest('[data-sound]')) return;
+      // the sound may be asked for in the middle of it, and the way to the order must not go from under the finger
+      if (at?.closest('[data-sound], .ways a')) return;
       // the press that has brought it here is not a press to leave, one on the top row always is
       if (m.t >= 0.25 || at?.closest('.bar')) leave();
     };
-    if (out) {
-      out.hidden = false;
-      out.animate(
+    if (ways) {
+      ways.hidden = false;
+      ways.animate(
         [
           { opacity: 0, translate: '-50% 24px' },
           { opacity: 1, translate: '-50% 0' },
@@ -132,7 +133,7 @@ export function zero(director: Director): void {
       if (free) return;
       free = true;
       root.classList.remove('seated', 'bare');
-      if (out) out.hidden = true;
+      if (ways) ways.hidden = true;
     };
     const events = ['pointerdown', 'keydown'];
     for (const n of events) addEventListener(n, pressed, { passive: true });

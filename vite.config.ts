@@ -39,11 +39,12 @@ const pages = (): Plugin => ({
   configurePreviewServer(server) {
     return () => {
       server.middlewares.use((req, res) => {
-        const file = join(here, 'dist', asked(req.originalUrl));
+        const out = join(here, server.config.build.outDir);
+        const file = join(out, asked(req.originalUrl));
         const ok = file.endsWith('.html') && existsSync(file);
         res.statusCode = ok ? 200 : 404;
         res.setHeader('Content-Type', 'text/html');
-        res.end(readFileSync(ok ? file : join(here, 'dist/404.html')));
+        res.end(readFileSync(ok ? file : join(out, '404.html')));
       });
     };
   },
@@ -62,7 +63,16 @@ const inside = (): Plugin => ({
         (_line, root: string, name: string) => {
           const css = bundle[name];
           if (css?.type !== 'asset') throw new Error(`${name} is not in the bundle`);
-          const text = String(css.source).replace(/url\((["']?)\.\.\//g, `url($1${root}`);
+          const text = String(css.source)
+            // a cap of a slider is asked for again whenever its look changes, so the three small pictures are inside
+            .replace(
+              /url\((["']?)[^()"']*\/(keys\/fader-\w+\.webp)\1\)/g,
+              (_url, _q, file: string) => {
+                const data = readFileSync(resolve(here, 'public', file)).toString('base64');
+                return `url(data:image/webp;base64,${data})`;
+              },
+            )
+            .replace(/url\((["']?)\.\.\//g, `url($1${root}`);
           return `<style data-from="${root}${name}">${text.trim()}</style>`;
         },
       );

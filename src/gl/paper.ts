@@ -76,8 +76,10 @@ float cover(float f,float d,out float far){
 }`,
       tint: /* glsl */ `
   vec2 p=vW.xz;
-  float a=mix(phase(uFrom,p,0.),phase(uTo,p,0.),uK), b=mix(phase(uFrom,p,1.),phase(uTo,p,1.),uK);
-  float d=clamp(mix(thick(uFrom,p),thick(uTo,p),uK),0.,.94), fa, fb;
+  // on most stops of the page there is one drawing, not two on the way from one to the other
+  float a=phase(uFrom,p,0.), b=phase(uFrom,p,1.), d=thick(uFrom,p), fa, fb;
+  if(uK>0.){ a=mix(a,phase(uTo,p,0.),uK); b=mix(b,phase(uTo,p,1.),uK); d=mix(d,thick(uTo,p),uK); }
+  d=clamp(d,0.,.94);
   float A=cover(a,d,fa), B=cover(b,d,fb), k=max(fa,fb);
   // where lines are finer than a pixel the exact average is used, so the beat stays and the grid does not shimmer
   float open=min(d,1.-d)*abs(fract(a-b+.5)-.5)*2.;
@@ -92,7 +94,7 @@ float cover(float f,float d,out float far){
     A=max(A,NA); R=max(R*(1.-NA),NB*(1.-A));
   }
   // ink soaks in unevenly, so a large black is never quite flat
-  float soak=.93+.07*n3(vec3(p*1500.,5.)); A*=soak; R*=soak;
+  if(A+R>0.){ float soak=.93+.07*n3(vec3(p*1500.,5.)); A*=soak; R*=soak; }
   float grain=.985+.03*n3(vec3(p*1900.,1.));
   diffuseColor.rgb=diffuseColor.rgb*grain*(1.-A-R)+uInkC*A+uRedC*R;`,
       shade: /* glsl */ `

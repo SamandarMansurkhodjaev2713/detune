@@ -11,6 +11,22 @@ import { valueText } from './values';
 const isKnob = (s: string | undefined): s is Knob => KNOBS.includes(s as Knob);
 const wrap = (a: number): number => ((((a + 180) % 360) + 360) % 360) - 180;
 
+/**
+ * On a phone a key is wider for the finger than its step, so neighbours share a few pixels.
+ * What counts is the key whose middle is nearest to the finger.
+ */
+function nearest(b: HTMLElement, e: MouseEvent): number {
+  const off = (el: HTMLElement): number => {
+    const r = el.getBoundingClientRect();
+    return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+  };
+  const all = [b, b.previousElementSibling, b.nextElementSibling].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && el.style.visibility !== 'hidden',
+  );
+  const near = all.reduce((x, y) => (off(y) < off(x) ? y : x));
+  return Number(near.dataset.step);
+}
+
 /** Knobs and keys as real sliders and buttons. Where they sit is decided by the camera, not here. */
 export function controls(): void {
   for (const el of $$('[data-ctl]')) {
@@ -19,18 +35,23 @@ export function controls(): void {
   }
   for (const b of $$<HTMLButtonElement>('[data-step]')) {
     const i = Number(b.dataset.step);
-    b.addEventListener('click', () => {
-      d1.press(i);
-      if (d1.steps[i]) player.step(i);
+    // the finger may roll a little before it leaves: the key that went down is the one that counts
+    let down = i;
+    b.addEventListener('click', (e) => {
+      const key = e.detail ? down : i;
+      down = i;
+      d1.press(key);
+      if (d1.steps[key]) player.step(key);
     });
     // the drawn key goes down under the finger, not after it
-    b.addEventListener('pointerdown', () => {
-      d1.finger = i;
+    b.addEventListener('pointerdown', (e) => {
+      down = nearest(b, e);
+      d1.finger = down;
       d1.changed();
     });
     for (const n of ['pointerup', 'pointerleave', 'pointercancel'])
       b.addEventListener(n, () => {
-        if (d1.finger !== i) return;
+        if (d1.finger !== down) return;
         d1.finger = -1;
         d1.changed();
       });

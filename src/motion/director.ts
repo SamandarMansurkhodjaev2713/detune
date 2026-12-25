@@ -57,7 +57,7 @@ const WORKING = new Set<ShotName>(['hero', 'play', 'filter', 'sequence', 'zero',
 const WORDS: Partial<Record<ShotName, [number, number]>> = {
   // the first screen has its words from the start and gives them back to the scroll
   hero: [1, 0.3],
-  play: [0.46, 0.3],
+  play: [0.5, 0.3],
   // it stays until the next sheet is there, or half of an upright window would be bare paper
   filter: [0.3, 0.45],
   zero: [0.5, 2],
@@ -154,6 +154,9 @@ export class Director {
   private high = 0;
   private softened = 0;
   private readonly trial = { time: 0, frames: 0, late: 0 };
+  /** Seconds between two frames when nothing holds them up. A screen of 120 Hz shows itself by two in a row. */
+  private tempo = 1 / 60;
+  private before = 1;
   private cutTo: ShotName | null = null;
 
   constructor(private readonly draw: Drawings) {
@@ -329,13 +332,13 @@ export class Director {
       close > 0 || this.moment.on || this.moment.field.cover > 0,
     );
 
+    // the lines on the sheet go on by themselves; that is no reason to draw the instrument again
+    const beating =
+      d1.sounding || (c > 0 && !quiet && this.drift > 0) || (!c && this.beat % 1 !== 0);
     const busy =
       ringing ||
-      d1.sounding ||
       this.held ||
       this.eased !== y ||
-      (c > 0 && !quiet && this.drift > 0) ||
-      (!c && this.beat % 1 !== 0) ||
       this.detune !== c ||
       this.lag !== 0 ||
       this.spin !== 0 ||
@@ -343,7 +346,8 @@ export class Director {
       this.mono !== mono ||
       this.high !== this.vh ||
       now < this.flatUntil;
-    return this.stage ? this.film(this.stage, at, name, show, dt, now, quiet, busy) : busy;
+    if (!this.stage) return busy || beating;
+    return this.film(this.stage, at, name, show, dt, now, quiet, busy) || beating;
   }
 
   /**
@@ -475,6 +479,13 @@ export class Director {
     shot.w -= (tall.matches ? 0.05 * (1 - stub) : 0.08) * whole;
     shot.h -= (tall.matches ? 0.3 : 0.08) * whole;
     if (!tall.matches && !quiet && at.a !== at.b) {
+      if (at.b.name === 'play') {
+        // the card lies on the left, and the instrument has made room for it before it is there
+        const early = smooth((at.k - 0.3) / 0.25);
+        shot.sx = lerp(a.sx, b.sx, early);
+        shot.w = lerp(a.w, b.w, early);
+        shot.h = lerp(a.h, b.h, early);
+      }
       // a sheet along the bottom has its room before the camera is there, and until the sheet has gone
       if (at.b.name === 'back') shot.sy = lerp(a.sy, b.sy, smooth(at.k / 0.35));
       if (at.a.name === 'sequence') shot.sy = lerp(a.sy, b.sy, smooth((at.k - 0.55) / 0.45));
@@ -484,7 +495,7 @@ export class Director {
     if (at.a.name === 'back' && !quiet) shot.az += (at.local - 0.5) * 18 * (1 - k);
     // no two stops of the scroll show the same picture
     if (at.a.name === 'play' && !quiet) {
-      shot.az += at.local * (tall.matches ? 13 : 30) * (1 - k);
+      shot.az += at.local * (tall.matches ? 13 : 24) * (1 - k);
       if (!tall.matches) shot.el -= at.local * 9 * (1 - k);
     }
     const row = at.a.name === 'sequence' ? 1 - k : at.b.name === 'sequence' ? k : 0;
@@ -541,7 +552,7 @@ export class Director {
     }
     stage.draw(f, turning || this.dirty || apart > 0.1);
     this.dirty = false;
-    this.pace(stage, dt, now);
+    this.pace(stage, dt, now, awake);
     return awake || sharpening || rolling;
   }
 
@@ -725,8 +736,9 @@ export class Director {
     const gapX = Math.abs(q.x - p.x);
     const gapY = Math.abs(q.y - p.y);
     const size = Math.max(44, p.r * 2.1);
-    // neighbours never share a pixel, so along the row a target is as wide as the step
-    const along = Math.max(24, Math.min(size, Math.max(gapX, gapY)));
+    // along the row a target is as wide as the step; a little wider on a phone, see nearest() in ui/controls.ts
+    const gap = Math.max(gapX, gapY);
+    const along = Math.min(size, Math.max(24, gap, Math.min(40, gap * 1.7)));
     const upright = gapY > gapX;
     STEP_SPOTS.forEach((s, i) => {
       const e = stage.spot(s.x, s.z, 0.00725, 0.004);
@@ -748,22 +760,29 @@ export class Director {
   }
 
   /** Gives up sharpness before it gives up frames, at most once in two seconds; at once when frames crawl. */
-  private pace(stage: Stage, dt: number, now: number): void {
+  private pace(stage: Stage, dt: number, now: number, awake: boolean): void {
     const crawls = dt > 0.08;
+    const pair = Math.max(dt, this.before);
+    this.before = dt;
+    if (pair < this.tempo * 0.8) this.tempo = Math.max(1 / 125, pair);
+    // a lower density helps only while something moves, so the frames at rest say nothing about it
+    if (!awake) return;
+    const quick = this.tempo < 0.012;
     // the first two seconds find out what this machine can draw in motion; at rest the picture is always whole
     if (this.trial.time < 2 && !crawls) {
       const t = this.trial;
       t.time += dt;
       t.frames++;
-      if (dt > 0.019) t.late++;
+      if (dt > this.tempo * 1.2) t.late++;
       if (t.frames < 20) return;
-      if (t.late > 2) stage.soften(false);
+      if (t.late > 2) stage.soften(false, quick && dt < 0.02);
       t.frames = t.late = 0;
       return;
     }
-    this.slow = dt > 0.022 ? this.slow + (crawls ? 5 : 1) : Math.max(0, this.slow - 0.4);
+    this.slow =
+      dt > this.tempo * 1.32 ? this.slow + (crawls ? 5 : 1) : Math.max(0, this.slow - 0.4);
     if (this.slow < 14 || now - this.softened < (crawls ? 300 : 2000)) return;
-    stage.soften(crawls);
+    stage.soften(crawls, quick && dt < 0.02);
     this.slow = 0;
     this.softened = now;
   }

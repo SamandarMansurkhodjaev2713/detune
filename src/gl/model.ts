@@ -37,6 +37,18 @@ interface Pack {
 }
 /** Lets the page answer between two steps of loading. */
 export const breath = (): Promise<void> => new Promise((done) => setTimeout(done));
+/**
+ * The same for work of the graphics card, which would pile up behind the main thread: a frame goes out in between.
+ * A tab nobody sees has no frames, so there it goes on by the clock.
+ */
+export const frame = (): Promise<void> =>
+  new Promise((done) => {
+    const late = setTimeout(done, 60);
+    requestAnimationFrame(() => {
+      clearTimeout(late);
+      setTimeout(done);
+    });
+  });
 
 /**
  * Reads the file art/print.mjs has packed: a glTF with one kind of buffer in it. A general loader is ten times

@@ -72,6 +72,8 @@ export class Device {
     uLate: { value: new Color() },
   };
   private readonly boardShade = { value: 1 };
+  /** 1 when the sheet has one ink: the name of voice B is then printed in it. */
+  readonly mono = { value: 0 };
   private readonly signals: { map: DataTexture; on: { value: number } }[] = [];
   private readonly junk: (BufferGeometry | Material | Texture)[] = [];
   private kit: Record<string, Material> = {};
@@ -214,10 +216,12 @@ export class Device {
           uInkC: { value: colour(INK) },
           uRedC: { value: colour(RED) },
           uShade: this.boardShade,
+          uMono: this.mono,
         },
-        head: 'uniform sampler2D uAo,uPrint;uniform vec3 uInkC,uRedC;uniform float uShade;',
+        head: 'uniform sampler2D uAo,uPrint;uniform vec3 uInkC,uRedC;uniform float uShade,uMono;',
         tint: `vec2 i=texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).rg*${TOP_AO};
-          diffuseColor.rgb=mix(mix(diffuseColor.rgb,uRedC,i.g),uInkC,i.r);`,
+          float name=uMono*step(abs(vL.x+.137),.02)*step(abs(vL.z+.0195),.006);
+          diffuseColor.rgb=mix(mix(diffuseColor.rgb,mix(uRedC,uInkC,name),i.g),uInkC,i.r);`,
         // baked paint is thinner on the edge of the plate and is polished there by sleeves
         rough: `${WORN}roughnessFactor+=.12*texture2D(uPrint,vec2(vL.x/.336+.5,.5-vL.z/.1735)).r*${TOP_AO};
           roughnessFactor-=.17*(1.-smoothstep(.0002,.0011,min(.168-abs(vL.x),.08675-abs(vL.z))));`,

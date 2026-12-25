@@ -57,6 +57,7 @@ export const en = {
   },
   hero: {
     lead: 'Two oscillators. One of them slightly wrong.',
+    kind: 'A desktop analogue synthesiser',
     hint: 'Slide left, to zero',
     body: 'The D-1 is a desktop analogue synthesiser with one big knob. Turn it and two voices argue. At zero they agree.',
   },
@@ -77,7 +78,7 @@ export const en = {
   },
   filter: {
     title: 'Filter',
-    body: 'Close it and the top goes first. These are the first twenty-four harmonics of each voice, as the filter lets them through right now.',
+    body: 'Pull Cutoff to the left: the filter closes and the high sounds go first. These are the first twenty-four harmonics of each voice, as the filter lets them through right now.',
     axis: 'Harmonics of voices A and B after the filter',
   },
   envelope: {
@@ -110,7 +111,7 @@ export const en = {
     body: 'Scroll on, or turn the red knob yourself. At zero the two prints meet and two voices become one.',
     done: 'Zero. Two oscillators, one sound.',
     to0: 'Set to 0',
-    out: 'Back to the page',
+    out: 'Back to the instrument',
     to7: 'Back to 7',
     batch: 'Batch one is 500 units and ships in March.',
   },

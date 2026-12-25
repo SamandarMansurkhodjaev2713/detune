@@ -1,4 +1,5 @@
 import { draft } from './draft';
+import { LETTERS } from './name';
 import { type Ctx, esc, foot, orderButton, panel, still, two } from './parts';
 
 const range = (id: string, label: string): string =>
@@ -22,8 +23,12 @@ const photo = (root: string): string =>
     )
     .join('')}</div></div>`;
 
-/** Letters of very different widths, the way one word is squeezed and stretched by a detuned press. */
-const WORD = [62, 74, 100, 150, 122, 80];
+/** The name in two inks, letter by letter: outlines, so it is there before any typeface and alike in every browser. */
+const NAME = LETTERS.map(([wide, line]) => {
+  const ink = (plate: string): string =>
+    `<svg class="${plate}" viewBox="0 0 ${wide} 740"><path d="${line}"/></svg>`;
+  return `<span class="two" style="width:${wide / 1000}em" aria-hidden="true">${ink('k')}${ink('r')}</span>`;
+}).join('');
 
 export function home(c: Ctx): string {
   const t = c.t;
@@ -32,8 +37,8 @@ export function home(c: Ctx): string {
 <section class="hero" data-shot="hero"><div class="stand">
 <div class="grating" aria-hidden="true"></div>
 ${draft(undefined, photo(c.root))}
-<h1 class="word" aria-label="Detune">${[...'DETUNE'].map((l, i) => two(l, 'span', '', `style="font-stretch:${WORD[i]}%" aria-hidden="true"`)).join('')}</h1>
-<div class="under"><p class="lead" data-own="lead">${t.hero.lead}</p><p class="more" data-own="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
+<h1 class="word" aria-label="Detune">${NAME}</h1>
+<div class="under"><p class="lead" data-own="lead">${t.hero.lead}</p><p class="kind tall-only">${t.hero.kind}</p><p class="more" data-own="more">${t.hero.body}</p></div><p class="aim tall-only">${t.hero.hint}</p>
 </div></section>
 
 <section class="play" data-shot="play">
