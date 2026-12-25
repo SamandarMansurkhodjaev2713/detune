@@ -18,7 +18,7 @@ import { FACE, SPOTS } from '../state/layout';
 import { Device } from './device';
 import { figures } from './figures';
 import { bring } from './files';
-import { breath } from './model';
+import { breath, frame } from './model';
 import { Paper } from './paper';
 import { Plates } from './plates';
 import { room } from './room';
@@ -84,6 +84,10 @@ export class Stage {
   /** What the last drawn scene looked like, and whether its copy is there to be used again. */
   private shown = '';
   private kept = false;
+  /** The same without the beat, and whether the instrument has been kept by itself. */
+  private still = '';
+  private cut = false;
+  private readonly ground = new Color('#f4f4f3');
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -97,7 +101,7 @@ export class Stage {
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
     this.sharp = Math.min(devicePixelRatio, small ? 2 : 1.75);
-    this.scene.background = new Color('#f4f4f3');
+    this.scene.background = this.ground;
     this.key.position.set(-0.62, 0.78, -0.5);
     this.key.castShadow = true;
     this.key.shadow.mapSize.setScalar(1024);
@@ -142,9 +146,9 @@ export class Stage {
     print.format = RGFormat;
     print.minFilter = LinearMipmapLinearFilter;
     print.anisotropy = Math.min(8, this.gl.capabilities.getMaxAnisotropy());
-    await breath();
+    await frame();
     this.env = room(this.gl);
-    await breath();
+    await frame();
     this.scene.environment = this.env;
     this.scene.environmentIntensity = 0.62;
     this.paper = new Paper(aoFloor);
@@ -156,13 +160,15 @@ export class Stage {
     await this.device.load(`${this.base}models/d1.glb`, print, aoPanel);
     this.device.root.add(await this.device.box(`${this.base}models/d1-case.glb`));
     await breath();
+    // most of the sheet lies under the instrument: drawn last, it is worked out only where it is seen
+    this.paper.mesh.renderOrder = 1;
     this.scene.add(this.paper.mesh, this.device.root);
     // compile everything before the first visible frame
     this.resize();
     await this.gl.compileAsync(this.scene, this.camera);
     await this.plates.prepare(this.gl);
     for (const t of this.maps) {
-      await breath();
+      await frame();
       this.gl.initTexture(t);
     }
     // the parts go to the graphics card one at a time, in a corner nobody sees
@@ -170,7 +176,7 @@ export class Stage {
     const parts = this.device.root.children.filter((o) => o.visible);
     for (const o of parts) o.visible = false;
     for (const o of parts) {
-      await breath();
+      await frame();
       o.visible = true;
       this.gl.shadowMap.needsUpdate = true;
       this.gl.render(this.scene, this.camera);
@@ -178,11 +184,11 @@ export class Stage {
     }
     for (const o of parts) o.visible = true;
     this.gl.setViewport(0, 0, this.w, this.h);
-    await breath();
+    await frame();
     // one complete frame: shadows, buffers and the plates are ready before anything moves
     this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.camera);
-    await breath();
+    await frame();
     this.plates.roll = 0;
     this.plates.red.set(2, 0);
     this.plates.draw(this.gl);
@@ -192,6 +198,8 @@ export class Stage {
   async open(): Promise<void> {
     if (this.full) return;
     const ao = await this.map('ao-board');
+    this.gl.initTexture(ao);
+    await frame();
     for (const board of await this.device.layers(`${this.base}models/d1-in.glb`, ao))
       await this.join(board);
     this.full = true;
@@ -200,12 +208,12 @@ export class Stage {
   private async join(part: Group): Promise<void> {
     part.visible = true;
     await this.gl.compileAsync(part, this.camera, this.scene);
-    await breath();
+    await frame();
     this.device.root.add(part);
     this.gl.shadowMap.needsUpdate = true;
     // the pose is taken again, now with this part
     this.apart = -1;
-    this.shown = '';
+    this.shown = this.still = '';
   }
 
   /** The graphics card has forgotten everything: the light of the room is worked out again, the rest is sent anew. */
@@ -214,7 +222,7 @@ export class Stage {
     this.env = room(this.gl);
     this.scene.environment = this.env;
     this.plates.forget();
-    this.shown = '';
+    this.shown = this.still = '';
     this.kept = false;
     this.gl.shadowMap.needsUpdate = true;
   }
@@ -228,7 +236,7 @@ export class Stage {
     this.h = h;
     this.gl.setPixelRatio(this.sharp);
     this.gl.setSize(w, h, false);
-    this.shown = '';
+    this.shown = this.still = '';
   }
 
   /** The next drawn frame is kept, to be covered by another picture. */
@@ -249,11 +257,17 @@ export class Stage {
     return true;
   }
 
-  /** Asks for a coarser picture while something moves; `far` when the machine draws without a graphics card. */
-  soften(far: boolean): void {
-    const least = 1 / this.sharp;
+  /**
+   * Asks for a coarser picture while something moves; `far` when the machine draws without a graphics card.
+   * For the hundred and twenty frames of a quick screen less is given up than for the sixty of an ordinary one.
+   */
+  soften(far: boolean, quick = false): void {
+    const least = (quick ? 1.25 : 1) / this.sharp;
     this.weak ||= far && this.fit <= least;
-    this.fit = Math.max(this.weak ? least / 2 : least, this.fit - (far ? 0.4 : 0.15));
+    this.fit = Math.min(
+      this.fit,
+      Math.max(this.weak ? least / 2 : least, this.fit - (far ? 0.4 : 0.15)),
+    );
   }
 
   /** Goes to the density of motion or of rest gradually, so no frame jumps. True until it is there. */
@@ -335,6 +349,7 @@ export class Stage {
     this.plates.red.set(...f.red);
     this.plates.roll = f.roll;
     this.plates.mono = f.mono;
+    this.device.mono.value = f.mono;
     this.plates.field = f.field;
     this.plates.apart = f.detune * 1.5;
     this.plates.beat = f.beat;
@@ -359,15 +374,21 @@ export class Stage {
       ...print,
       u.uInk.value,
       f.detune,
-      f.beat,
       f.cut,
       f.peak,
+      f.mono,
       this.part,
     ].join();
-    const same = !moved && view === this.shown && this.plates.needed && this.kept;
-    this.shown = view;
+    const now = `${view},${f.beat}`;
+    const same = !moved && now === this.shown && this.plates.needed && this.kept;
+    // at rest only the lines on the sheet move: the instrument over them is kept, soft edge and all
+    const rests = !moved && view === this.still && !this.plates.needed;
+    this.shown = now;
+    this.still = view;
     this.kept = this.plates.needed;
-    if (!same) {
+    if (rests) this.rest();
+    else if (!same) {
+      this.cut = false;
       this.gl.setViewport(0, 0, this.w * this.part, this.h * this.part);
       this.gl.render(this.scene, this.camera);
       this.gl.setViewport(0, 0, this.w, this.h);
@@ -375,6 +396,25 @@ export class Stage {
     this.plates.draw(this.gl, same);
     if (this.grabbing) this.plates.grab(this.gl);
     this.grabbing = false;
+  }
+
+  /** The sheet is drawn anew and the kept instrument is laid over it. */
+  private rest(): void {
+    if (!this.paper) return;
+    if (!this.cut) {
+      this.paper.mesh.visible = false;
+      this.scene.background = null;
+      this.gl.setClearColor(0, 0);
+      this.gl.render(this.scene, this.camera);
+      this.plates.hold(this.gl);
+      this.paper.mesh.visible = true;
+      this.scene.background = this.ground;
+      this.cut = true;
+    }
+    this.device.root.visible = false;
+    this.gl.render(this.scene, this.camera);
+    this.device.root.visible = true;
+    this.plates.lay(this.gl);
   }
 
   get cost(): { calls: number; triangles: number; textures: number } {

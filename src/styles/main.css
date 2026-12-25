@@ -1,18 +1,11 @@
 /* the five letters of the name, so that it is set in them from the first paint; made by art/name.py */
 @font-face {
-  font-family: Name;
-  src: url('data:font/woff2;base64,d09GMgABAAAAAAPYAA8AAAAABmwAAAN/AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP0hWQVJcBmAnFgBELywRCAqCGIFaMIQSATYCJAMYCw4ABCAFMgcgGxkFAI7DdHsjjyIpk3zR8VDsR3u7X04luSYTxCRe6JRGvOk0Qtekoeh0EokM3wffq16S6UqchbsAD1a7syf9+QuAmxxcTu+efheGpY8Jhfhj2gJpLF02pliCAc2p0dqAmQWG6VZz56sCWU48OYK+TIBBcBcAgU6BEURyTHYYhwFqKRGmuecp7Tk9pz2hv7TDVNP2MTNtC6hahsR0KMudrA0S1aBuM+A0Osk3GJ2nEZHhD7xwP7cSh5Gnvk7kPkDrS7oBEFC+kgoAE5gAofiAwwCOyUCiwCAmMEhnA7RqlbigQn0jAOdVqGuEOCB2iM0gAAK9qDCIaH3RfXhvZIITcAqEaAcnIEQjYA1q0Ika58FzACUghRCizdTCwsTO3Hb2PWa4a2EzRjKfeYO2Xjczt2dWxHqJHV0tTc3HWI+zGG021spSm5bVWdRywOxnzNjCSLluNuMmice1Pinzi3qsHzToUVy0n0eb3cMHvdp3trRq36UXclb03R7HBMbc6aaPQNlHSXJ+Ll2AdPEUcv8w5/f213HhjN1U/W39NLwzai65zwacyRzepeeYMfuzwzLPDGBe90UwXsEUIzAHOKub+db7KeMwlESnPbCHcHybTCPH6Qq2yQkdhWwjBGEgd2mSmIt6iiLTc2ortcTfVpPEs7RgKbpvJhpwqYrf5qs1s/kaRMUlMZ4F/B5fwKvFXNTidkp74v8JM/tWKBWVYue3W4Zz4DAMJ1qMCEVuAW3Dsqy+xHx2Yp5SWOIbh7NqAXcRbTwDIobc0p4r7Jbd11B1Cs7DfA7HV7CZQ5uS0I07ZdFcmg9OZMiFmaqSAwcMpLp6Mi4Vi7EWnMDHar+68FJexAtFVlxqpf5tIfV68uhRZT72QZ9X6U54gTyylR5ASuTTXwo7i7PI+79TeyduCFPtsMJCEWonXoCzJW7EaGpOtzNRGEZekdHEFK/tTKctZbxQZKqplJCOMq6oMi7rxieZNUFYarEf6UgMJfw5H659d4YXmHOfqEiu1Buu58uiVpG1fVMCe2XRJSu66ZbdhrVMWGrRJnv9gyCIkY9rajr4d7JO/2HCjC8D/CqsbwL4XZu5CDnNn7qrVACoJQj+abv+2kGKawOC9q8zAd2rTSgrDyCnPouyqhvyqxcoQlDrn9YCq9IYJkpTAu1oNPtB7R7po7vhesvRXxfd9MOAJspoAAAA')
-    format('woff2');
-  font-weight: 900;
-  font-stretch: 62% 150%;
-}
-@font-face {
   font-family: Anybody;
   src: url('/fonts/anybody.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 50% 150%;
-  /* it comes with the page, and a word that changes its letters under the eye is worse than one a moment later */
-  font-display: block;
+  /* it comes with the page; on a slow line the text can be read at once in a face of the same width */
+  font-display: swap;
 }
 /* Anybody has no Cyrillic; Roboto Flex has the same two axes and is drawn just as square when wide */
 @font-face {
@@ -20,9 +13,56 @@
   src: url('/fonts/flex-c.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 50% 150%;
-  font-display: block;
+  font-display: swap;
   unicode-range: U+400-4FF, U+2116, U+20BD;
   size-adjust: 97%;
+}
+/* what stands in until they come: a face of the system, stretched to the same width and height of a line */
+@font-face {
+  font-family: Stand;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  font-weight: 100 640;
+  font-stretch: 50% 150%;
+  unicode-range: U+0-3FF, U+2000-20BC, U+20BE-2115, U+2117-2BFF;
+  size-adjust: 113%;
+  ascent-override: 70%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  font-weight: 641 900;
+  font-stretch: 50% 150%;
+  unicode-range: U+0-3FF, U+2000-20BC, U+20BE-2115, U+2117-2BFF;
+  size-adjust: 130%;
+  ascent-override: 61%;
+  descent-override: 18.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  font-weight: 100 640;
+  font-stretch: 50% 150%;
+  unicode-range: U+400-4FF, U+2116, U+20BD;
+  size-adjust: 100%;
+  ascent-override: 79.5%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Stand;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  font-weight: 641 900;
+  font-stretch: 50% 150%;
+  unicode-range: U+400-4FF, U+2116, U+20BD;
+  size-adjust: 100%;
+  ascent-override: 79.5%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
 :root {
   --paper: #f7f7f6;
@@ -50,6 +90,7 @@ html {
   color: var(--ink);
   font:
     500 clamp(18px, 1.5vw, 28px) / 1.42 Anybody,
+    Stand,
     Arial,
     sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -119,6 +160,9 @@ button {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+.bar :focus-visible {
+  outline-offset: -7px;
+}
 ::selection {
   background: var(--red);
   color: var(--ink);
@@ -148,12 +192,14 @@ button {
   position: relative;
   display: inline-block;
 }
-.two::after {
+.two::after,
+.word .r {
   content: attr(data-t);
   content: attr(data-t) / '';
   position: absolute;
   inset: 0;
   color: var(--red);
+  fill: currentcolor;
   mix-blend-mode: multiply;
   pointer-events: none;
   transform: translate(
@@ -342,7 +388,8 @@ html:not(.js) .sound-key {
   border: 0;
   /* only the focus ring needs it */
   border-radius: 9px;
-  background: none;
+  /* the plastic under the picture: it closes the seams between its nine parts, and stands in until it comes */
+  background: #efeee9;
   color: var(--ink);
   font-weight: 750;
 }
@@ -783,10 +830,10 @@ html:not(.js) .still,
   font-weight: 850;
   font-stretch: 140%;
 }
-/* from wall to wall: the six letters are 4.03 em long, the ink of the last one leans over its box by 0.03 */
+/* from wall to wall: the six letters of pages/name.ts are 4.055 em long */
 .word {
   --edge: 1.2vw;
-  --own: calc(4.0585em + 2 * var(--edge));
+  --own: calc(4.055em + 2 * var(--edge));
   position: absolute;
   left: 0;
   top: calc(var(--bar) + 2.6vh);
@@ -794,16 +841,21 @@ html:not(.js) .still,
   padding: 0 var(--edge);
   display: flex;
   transform: scaleX(tan(atan2(100vw, var(--own))));
-  font-family: Name, Anybody, Arial, sans-serif;
+  height: 0.74em;
   font-size: min(23.5vw, 30svh);
-  font-weight: 900;
-  line-height: 0.74;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
   transform-origin: 0 0;
   z-index: 2;
 }
+.word svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentcolor;
+}
 .word .two {
+  height: 100%;
   --k: 1.7;
 }
 .under {
@@ -834,7 +886,7 @@ html:not(.js) .still,
 }
 /* before the roller comes there is one black word on clean paper */
 .tuning .grating,
-.tuning:not(.inked) .word .two::after {
+.tuning:not(.inked) .word .r {
   visibility: hidden;
 }
 
@@ -1510,18 +1562,24 @@ html:not(.gl) .wires li::before {
   overflow: clip;
   pointer-events: none;
 }
-/* the way out of it */
-.out {
+/* the ways out of it */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
   position: fixed;
   z-index: 17;
   left: 50%;
   bottom: calc(18px + env(safe-area-inset-bottom));
   translate: -50% 0;
 }
-.out[hidden] {
+.ways[hidden] {
   display: none;
 }
-.tuned .landing .two::after {
+.tuned .landing .r {
   transition: transform 0.62s cubic-bezier(0.3, 0, 0.1, 1);
 }
 .aim {
@@ -2193,11 +2251,11 @@ summary {
   left: 0;
   top: 0;
   pointer-events: none;
-  mix-blend-mode: multiply;
   opacity: 0;
 }
 .echo svg {
   display: block;
+  overflow: visible;
   margin: -1px 0 0 -3px;
 }
 .echo.in {
@@ -2289,6 +2347,21 @@ summary {
   .shape {
     bottom: calc(var(--desk) + 91px);
     height: calc(100% - var(--bar) - var(--desk) - 91px - 1vh);
+  }
+  /* a laptop with the page enlarged: the words end before the three waves begin */
+  .apart .say {
+    top: calc(var(--bar) + 3vh);
+    width: 40vw;
+  }
+  .apart .say p {
+    margin-top: 8px;
+    line-height: 1.3;
+  }
+  .traces {
+    bottom: calc(var(--desk) + 2.4vh);
+  }
+  .tr svg {
+    height: 7vh;
   }
   .zero .card {
     width: 380px;
@@ -2574,6 +2647,12 @@ summary {
   .lead {
     font-size: clamp(20px, 5.9vw, 34px);
   }
+  .under .kind {
+    margin-top: 4px;
+    font-size: clamp(16px, 4.4vw, 22px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
   h2,
   .envelope h2 {
     font-size: clamp(32px, 9.5vw, 64px);
@@ -2805,6 +2884,10 @@ summary {
   .lead {
     font-size: clamp(22px, 3.1vw, 36px);
   }
+  /* here the long line has room, and says it */
+  .under .kind {
+    display: none;
+  }
   /* an owner reads a longer line there */
   .placed .lead {
     font-size: 25px;
@@ -2884,11 +2967,29 @@ summary {
     font-size: min(25vw, 13.6svh);
   }
   .under {
-    top: calc(var(--bar) + 1.2svh + min(19vw, 10.3svh) + 8px);
+    top: calc(var(--bar) + 1.2svh + min(19vw, 10.3svh) + 3px);
+  }
+  /* the sockets begin right under this line, so it brings its own paper */
+  .under .kind {
+    width: fit-content;
+    margin-top: 1px;
+    background: #f4f4f3;
+    box-shadow: 8px 0 0 #f4f4f3;
+    line-height: 1.12;
+    white-space: nowrap;
+  }
+  /* the edge of the instrument runs behind this line, so it brings its own paper */
+  .aim {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    padding: 4px 12px;
+    translate: -50% 0;
+    background: var(--paper);
   }
   .lead {
-    font-size: 20px;
-    line-height: 1.16;
+    font-size: 19px;
+    line-height: 1.14;
   }
   /* the keys on the paper need their place above the sixteen buttons */
   .sequence .band {

@@ -1,8 +1,11 @@
 import type { Field } from '../motion/moment';
 import {
+  CustomBlending,
   FramebufferTexture,
   LinearFilter,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
@@ -111,7 +114,26 @@ if(x.y<1.){
 gl_FragColor=vec4(o3,1.);}`,
   });
 
+  /** The instrument alone, cut out with its own soft edge, for as long as only the print under it moves. */
+  private readonly cutout = new Scene();
+  private readonly overlay = new ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    transparent: true,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    uniforms: { t: { value: null } },
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:
+      'uniform sampler2D t;void main(){gl_FragColor=texelFetch(t,ivec2(gl_FragCoord.xy),0);}',
+  });
+
   constructor() {
+    const cut = new Mesh(new PlaneGeometry(2, 2), this.overlay);
+    cut.frustumCulled = false;
+    this.cutout.add(cut);
     const quad = new Mesh(new PlaneGeometry(2, 2), this.material);
     quad.frustumCulled = false;
     this.scene.add(quad);
@@ -120,6 +142,7 @@ gl_FragColor=vec4(o3,1.);}`,
   /** Compiled ahead with the rest of the scene. */
   async prepare(gl: WebGLRenderer): Promise<void> {
     await gl.compileAsync(this.scene, this.camera);
+    await gl.compileAsync(this.cutout, this.camera);
   }
 
   /** True when the picture cannot go to the window as it is. */
@@ -140,6 +163,22 @@ gl_FragColor=vec4(o3,1.);}`,
     gl.getDrawingBufferSize(this.size);
     this.old = this.sheet(this.old);
     gl.copyFramebufferToTexture(this.old);
+  }
+
+  /** Keeps the instrument, drawn over nothing. It lies where the plates keep their picture: they never need both. */
+  hold(gl: WebGLRenderer): void {
+    gl.getDrawingBufferSize(this.size);
+    this.copy = this.sheet(this.copy);
+    gl.copyFramebufferToTexture(this.copy);
+  }
+
+  /** Lays the kept instrument over the print. */
+  lay(gl: WebGLRenderer): void {
+    if (this.overlay.uniforms.t) this.overlay.uniforms.t.value = this.copy;
+    const clear = gl.autoClear;
+    gl.autoClear = false;
+    gl.render(this.cutout, this.camera);
+    gl.autoClear = clear;
   }
 
   private sheet(have: FramebufferTexture | null): FramebufferTexture {
@@ -194,5 +233,6 @@ gl_FragColor=vec4(o3,1.);}`,
     this.copy?.dispose();
     this.old?.dispose();
     this.material.dispose();
+    this.overlay.dispose();
   }
 }

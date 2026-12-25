@@ -33,26 +33,24 @@ export const orderButton = (c: Ctx): string =>
 export const still = (c: Ctx, name: string, alt: string): string =>
   `<img class="still still-${name}" src="${c.root}stills/${name}.webp" alt="${esc(alt)}" width="1440" height="900" loading="lazy" decoding="async">`;
 
+/** Messengers fetch the picture of a link by itself, so it has a whole address. */
+const LIVE = 'https://samandarmansurkhodjaev2713.github.io/detune/';
+
 export function head(c: Ctx): string {
   const { t, page, root } = c;
   const en = root + PATHS[page];
   const ru = `${root}ru/${page === 'lost' ? '404.html' : PATHS[page]}`;
-  // A first visit with a Russian browser goes to the Russian page. A link followed inside the site,
-  // or any earlier visit, leaves the address alone.
-  const go =
-    t.lang === 'en'
-      ? `if(!s&&!r&&/^ru\\b/i.test(navigator.language))location.replace(${JSON.stringify(ru || './')}+location.hash);`
-      : '';
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>(function(){var d=document.documentElement,s,r=document.referrer.indexOf(location.origin+'/')===0;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{s=localStorage.getItem('d1-seen');localStorage.setItem('d1-seen','1');if(/"no"/.test(localStorage.getItem('d1-placed')||''))d.className+=' placed'}catch(e){}${go}addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});window.landed=v.finished}})})()</script>
+<script>(function(){var d=document.documentElement;d.className='js';${page === 'home' ? "try{if(!sessionStorage.getItem('d1-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.className='js tuning'}catch(e){}" : ''}try{if(/"no"/.test(localStorage.getItem('d1-placed')||''))d.className+=' placed'}catch(e){}addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});window.landed=v.finished}})})()</script>
 <title>${esc(t.titles[page])}</title><meta name="description" content="${esc(t.description)}">
-<meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(t.titles[page])}"><meta property="og:description" content="${esc(t.description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Detune"><meta property="og:locale" content="${t.lang === 'ru' ? 'ru_RU' : 'en_US'}">
+<meta property="og:image" content="${LIVE}cover.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(t.titles.home)}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f7f7f6"><meta name="color-scheme" content="light">
 <link rel="icon" href="${root}icon.svg" type="image/svg+xml">
 ${page === 'lost' ? '<meta name="robots" content="noindex">' : `<link rel="alternate" vite-ignore hreflang="en" href="${en || './'}"><link rel="alternate" vite-ignore hreflang="ru" href="${ru}">`}
 <link rel="preload" href="${root}fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 ${t.lang === 'ru' ? `<link rel="preload" href="${root}fonts/flex-c.woff2" as="font" type="font/woff2" crossorigin>` : ''}
-${['key-white', 'key-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}<link rel="preload" href="${root}keys/fader-red.webp" as="image" media="(min-aspect-ratio: 4/5) and (min-width: 761px)">
+${['key-white', 'key-red'].map((k) => `<link rel="preload" href="${root}keys/${k}.webp" as="image">`).join('')}
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"a[href]:not([data-lang])"},"eagerness":"moderate"}]}</script><link rel="stylesheet" href="/src/styles/main.css"><script type="module" src="/src/main.ts"></script>`;
 }
 

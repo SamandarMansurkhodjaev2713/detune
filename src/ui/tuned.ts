@@ -21,7 +21,8 @@ export function tunedWord(
   copy.style.cssText = word.style.cssText;
   copy.innerHTML = word.innerHTML;
   // the letters of the page are told where their plates lie, these listen to the word
-  for (const l of copy.children) l.removeAttribute('style');
+  for (const l of copy.children)
+    (l as HTMLElement).style.cssText = `width:${(l as HTMLElement).style.width}`;
   box.append(copy);
   // beside the body, not in it: a change of language walks through the body of two pages side by side
   document.documentElement.append(box);
@@ -47,18 +48,10 @@ export function tunedWord(
   const at = letters.map((l) => l.getBoundingClientRect());
   const [first, tee, last] = [at[0], at[2], at[at.length - 1]];
   const size = parseFloat(getComputedStyle(copy).fontSize);
-  // the boxes are cut closer than the letters: where the ink of a capital begins and ends inside one
-  const pen = document.createElement('canvas').getContext('2d');
-  let [top, tall] = [0, 0.74 * size];
-  if (pen && first) {
-    pen.font = `900 ${size}px ${getComputedStyle(copy).fontFamily}`;
-    const e = pen.measureText('E');
-    const line = first.height / 2 + (e.fontBoundingBoxAscent - e.fontBoundingBoxDescent) / 2;
-    top = line - e.actualBoundingBoxAscent;
-    tall = e.actualBoundingBoxAscent;
-  }
+  // where the ink of a capital begins inside its box and how tall it is: see pages/name.ts
+  const [top, tall] = [-0.028 * size, 0.676 * size];
   const wide =
-    tee && last ? (innerWidth - 2 * EDGE) / (last.right + 0.015 * size * k - tee.left) : 1;
+    tee && last ? (innerWidth - 2 * EDGE) / (last.right - 0.014 * size * k - tee.left) : 1;
   const bar = $('.bar')?.offsetHeight ?? 0;
   let moves: { l: HTMLElement; to: string; a: Animation }[] = [];
   /** The letters grow and come to the middle of the window, over the knob. */
